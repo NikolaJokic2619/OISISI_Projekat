@@ -14,7 +14,32 @@ try
 
     foreach (Visitor visitor in visitorDao.GetAllVisitors())
     {
-        visitor.Address = addressDao.GetAddressById(visitor.AddressId);
+        Address? address = addressDao.GetAddressById(visitor.AddressId);
+
+        if (address != null)
+        {
+            visitor.Address = address;
+        }
+        else
+        {
+            Console.WriteLine($"The following address was not found for visitor: {address}");
+        }
+
+    }
+
+    foreach (Author author in authorDao.GetAllAuthors())
+    {
+        Address? address = addressDao.GetAddressById(author.AddressId);
+
+        if (address != null)
+        {
+            author.Address = address;
+        }
+        else
+        {
+            Console.WriteLine($"The following address was not found for author: {address}");
+        }
+
     }
 
     foreach (Visitor visitor in visitorDao.GetAllVisitors())
