@@ -1,5 +1,5 @@
 using Core.Interfaces;
-
+using System.Globalization;
 
 namespace Core.Models;
 
@@ -36,7 +36,7 @@ public class Author : ISerializable
         Id = int.Parse(values[0]);
         Name = values[1];
         Surname = values[2];
-        DateOfBirth = DateOnly.Parse(values[3]);
+        DateOfBirth = DateOnly.ParseExact(values[3], "dd/MM/yyyy", CultureInfo.InvariantCulture);
         AddressId = int.Parse(values[4]);
         TelephoneNumber = values[5];
         Email = values[6];

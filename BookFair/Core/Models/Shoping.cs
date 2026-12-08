@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using Core.Interfaces;
+using System.Globalization;
 
 namespace Core.Models;
 
@@ -35,7 +36,7 @@ public class Shoping : ISerializable
         Id = int.Parse(values[0]);
         VisitorId = int.Parse(values[1]);
         BookId = int.Parse(values[2]);
-        DateOfBuying = DateOnly.Parse(values[3]);
+        DateOfBuying = DateOnly.ParseExact(values[3], "dd/MM/yyyy", CultureInfo.InvariantCulture);
         Rating = int.Parse(values[4]);
         Comment = values[5];
     }
