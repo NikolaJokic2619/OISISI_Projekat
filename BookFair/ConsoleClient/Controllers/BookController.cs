@@ -80,8 +80,10 @@ namespace ConsoleClient.Controllers
             Console.WriteLine($" Title:             {book.Title}");
             Console.WriteLine($" ISBN:              {book.Isbn}");
             Console.WriteLine($" Publication year:  {book.PublicationYear}");
+            Console.WriteLine($" Genre of the book:      {book.Genre}");
             Console.WriteLine($" Price:             {book.Price:F2}");
             Console.WriteLine($" Publisher ID:      {book.PublisherId}");
+            Console.WriteLine($" Number of pages:      {book.PageCount}");
         }
 
         public static Book InputBook()
@@ -95,7 +97,9 @@ namespace ConsoleClient.Controllers
                 PublicationYear = ConsoleInput.ReadInt("Publication year: "),
                 Price = decimal.Parse(
                     ConsoleInput.ReadRequiredText("Price: ")),
-                PublisherId = ConsoleInput.ReadInt("Publisher ID: ")
+                PublisherId = ConsoleInput.ReadInt("Publisher ID: "),
+                PageCount = ConsoleInput.ReadInt("Number of pages: "),
+                Genre = ConsoleInput.ReadRequiredText("Genre of the book: ")
             };
         }
 
@@ -122,6 +126,9 @@ namespace ConsoleClient.Controllers
             Console.WriteLine("Enter all new values:");
             Book updatedBook = InputBook();
             updatedBook.Id = id;
+            updatedBook.Authors = book.Authors;
+            updatedBook.PurchasedBy = book.PurchasedBy;
+            updatedBook.WishlistedBy = book.WishlistedBy;
 
             _booksDAO.UpdateBook(updatedBook);
             Console.WriteLine("Book updated.");
