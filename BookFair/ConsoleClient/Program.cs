@@ -10,20 +10,7 @@ try
     BookDAO bookDao = new();
     VisitorDAO visitorDao = new();
     PublisherDAO publisherDao = new();
-    ShopingDAO shoppingDao = new();
-    
-    foreach (Shoping shopping in shoppingDao.GetAllShopings())
-    {
-        Visitor? visitor = visitorDao.GetVisitorById(shopping.VisitorId);
-        Book? book = bookDao.GetBookById(shopping.BookId);
-
-        if (visitor != null && book != null)
-        {
-            shopping.Visitor = visitor;
-            shopping.Book = book;
-            visitor.ListOfBoughtBooks.Add(shopping);
-        }
-    }
+    ShopingDAO shoppingDao = new(visitorDao, bookDao);
 
     foreach (Visitor visitor in visitorDao.GetAllVisitors())
     {

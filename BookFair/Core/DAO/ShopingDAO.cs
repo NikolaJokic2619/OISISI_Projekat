@@ -10,11 +10,52 @@ namespace Core.DAO
     {
         private readonly List<Shoping> _shopings;
         private readonly Storage<Shoping> _storage;
+        private readonly VisitorDAO _visitorDao;
+        private readonly BookDAO _bookDao;
 
-        public ShopingDAO()
+        public ShopingDAO(VisitorDAO visitorDao, BookDAO bookDao)
         {
+            _visitorDao = visitorDao;
+            _bookDao = bookDao;
+
             _storage = new Storage<Shoping>("shoping.csv");
             _shopings = _storage.Load();
+
+            ConnectPurchases();
+        }
+
+        private void ConnectPurchases()
+        {
+            foreach (Visitor visitor in _visitorDao.GetAllVisitors())
+            {
+                visitor.ListOfBoughtBooks.Clear();
+            }
+
+            foreach (Book book in _bookDao.GetAllBooks())
+            {
+                book.PurchasedBy.Clear();
+            }
+
+            foreach (Shoping purchase in _shopings)
+            {
+                Visitor? visitor = _visitorDao.GetVisitorById(purchase.VisitorId);
+                Book? book = _bookDao.GetBookById(purchase.BookId);
+
+                if (visitor == null || book == null)
+                {
+                    continue;
+                }
+
+                purchase.Visitor = visitor;
+                purchase.Book = book;
+
+                visitor.ListOfBoughtBooks.Add(purchase);
+
+                if (!book.PurchasedBy.Contains(visitor))
+                {
+                    book.PurchasedBy.Add(visitor);
+                }
+            }
         }
 
         private int GenerateID()
@@ -27,6 +68,7 @@ namespace Core.DAO
             shoping.Id = GenerateID();
             _shopings.Add(shoping);
             _storage.Save(_shopings);
+            ConnectPurchases();
             return shoping;
         }
 
@@ -47,6 +89,7 @@ namespace Core.DAO
             oldShoping.Comment = shoping.Comment;
 
             _storage.Save(_shopings);
+            ConnectPurchases();
 
             return oldShoping;
         }
@@ -61,6 +104,7 @@ namespace Core.DAO
 
             _shopings.Remove(removingShoping);
             _storage.Save(_shopings);
+            ConnectPurchases();
             return removingShoping;
         }
 
