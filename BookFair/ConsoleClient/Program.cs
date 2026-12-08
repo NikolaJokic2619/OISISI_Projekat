@@ -8,28 +8,13 @@ try
     AddressDAO addressDao = new();
     AuthorDAO authorDao = new();
     BookDAO bookDao = new();
-    VisitorDAO visitorDao = new();
+    VisitorDAO visitorDao = new(bookDao);
     PublisherDAO publisherDao = new();
     ShopingDAO shoppingDao = new(visitorDao, bookDao);
 
     foreach (Visitor visitor in visitorDao.GetAllVisitors())
     {
         visitor.Address = addressDao.GetAddressById(visitor.AddressId);
-    }
-
-    foreach (Visitor visitor in visitorDao.GetAllVisitors())
-    {
-        visitor.WishList.Clear();
-
-        foreach (int bookId in visitor.WishListBookIds)
-        {
-            Book? book = bookDao.GetBookById(bookId);
-
-            if (book != null)
-            {
-                visitor.WishList.Add(book);
-            }
-        }
     }
 
 

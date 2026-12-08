@@ -138,7 +138,7 @@ namespace ConsoleClient.Controllers
             {
                 Name = ConsoleInput.ReadRequiredText("Name: "),
                 Surname = ConsoleInput.ReadRequiredText("Surname: "),
-                DateOfBirth = DateOnly.Parse(ConsoleInput.ReadRequiredText("Date of birth (dd/mm/yyyy): ")),
+                DateOfBirth = ConsoleInput.ReadDate("Date of birth (DD/MM/YYYY): "),
                 Address = address,
                 AddressId = address.Id,
                 TelephoneNumber = ConsoleInput.ReadRequiredText("Telephone: "),

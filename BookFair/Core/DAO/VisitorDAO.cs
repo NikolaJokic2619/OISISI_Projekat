@@ -14,10 +14,41 @@ namespace Core.DAO
         private readonly List<Visitor> _visitors;
         private readonly Storage<Visitor> _storage;
 
-        public VisitorDAO()
+        private readonly BookDAO _bookDao;
+
+        public VisitorDAO(BookDAO bookDao)
         {
+            _bookDao = bookDao;
             _storage = new Storage<Visitor>("visitor.csv");
             _visitors = _storage.Load();
+
+            ConnectWishlists();
+        }
+
+        private void ConnectWishlists()
+        {
+            foreach (Book book in _bookDao.GetAllBooks())
+            {
+                book.WishlistedBy.Clear();
+            }
+
+            foreach (Visitor visitor in _visitors)
+            {
+                visitor.WishList.Clear();
+
+                foreach (int bookId in visitor.WishListBookIds.Distinct())
+                {
+                    Book? book = _bookDao.GetBookById(bookId);
+
+                    if (book == null)
+                    {
+                        continue;
+                    }
+
+                    visitor.WishList.Add(book);
+                    book.WishlistedBy.Add(visitor);
+                }
+            }
         }
 
         private int GenerateID()
