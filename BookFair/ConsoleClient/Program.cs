@@ -12,6 +12,20 @@ try
     PublisherDAO publisherDao = new();
     ShopingDAO shoppingDao = new(visitorDao, bookDao);
 
+    foreach (Book book in bookDao.GetAllBooks())
+    {
+        foreach (int authorId in book.AuthorID)
+        {
+            Author? author = authorDao.GetAuthorById(authorId);
+
+            if (author != null)
+            {
+                book.Authors.Add(author);
+                author.Books.Add(book);
+            }
+        }
+    }
+
     foreach (Visitor visitor in visitorDao.GetAllVisitors())
     {
         Address? address = addressDao.GetAddressById(visitor.AddressId);
