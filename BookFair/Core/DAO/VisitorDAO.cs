@@ -102,6 +102,8 @@ namespace Core.DAO
 
             _visitors.Remove(removingVisitor);
             _storage.Save(_visitors);
+            ConnectWishlists();
+
             return removingVisitor;
         }
 

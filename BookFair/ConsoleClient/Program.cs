@@ -23,7 +23,7 @@ try
         new AddressController(addressDao, authorDao, visitorDao),
         new AuthorController(authorDao, addressDao, publisherDao),
         new BookController(bookDao),
-        new VisitorController(visitorDao, addressDao),
+        new VisitorController(visitorDao, addressDao, shoppingDao),
         new PublisherController(publisherDao),
         new ShoppingController(shoppingDao, visitorDao, bookDao)
     };

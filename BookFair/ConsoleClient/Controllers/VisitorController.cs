@@ -10,11 +10,12 @@ namespace ConsoleClient.Controllers
     {
         private readonly VisitorDAO _visitorsDAO;
         private readonly AddressDAO _addressDAO;
-
-        public VisitorController(VisitorDAO visitorDAO, AddressDAO addressDAO)
+        private readonly ShopingDAO _shoppingDao;
+        public VisitorController(VisitorDAO visitorDAO, AddressDAO addressDAO, ShopingDAO shoppingDao)
         {
             _visitorsDAO = visitorDAO;
             _addressDAO = addressDAO;
+            _shoppingDao = shoppingDao;
         }
 
         public string Title => "Visitors";
@@ -202,16 +203,21 @@ namespace ConsoleClient.Controllers
         public void RemoveVisitors()
         {
             int id = ConsoleInput.ReadInt("Visitor ID: ");
-            Visitor removedVisitor = _visitorsDAO.RemoveVisitor(id);
 
-            if (removedVisitor is null)
+            if (_visitorsDAO.GetVisitorById(id) is null)
             {
                 Console.WriteLine("Visitor not found.");
                 return;
             }
 
-            Console.WriteLine("Visitor removed.");
+            if (_shoppingDao.GetAllShopings().Any(purchase => purchase.VisitorId == id))
+            {
+                Console.WriteLine("Cannot remove a visitor with recorded purchases.");
+                return;
+            }
 
+            _visitorsDAO.RemoveVisitor(id);
+            Console.WriteLine("Visitor removed.");
         }
     }
 }
