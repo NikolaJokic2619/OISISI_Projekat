@@ -163,6 +163,18 @@ internal class AuthorController : Menu
             $"ID: {author.Id} | {author.Name} {author.Surname} | Born: {author.DateOfBirth:dd'/'MM'/'yyyy} | " +
             $"Address ID: {author.AddressId} | Phone: {author.TelephoneNumber} | Email: {author.Email} | " +
             $"Identity card: {author.IdentityCardNumber} | Experience: {author.YearsOfExperience} year(s)");
+
+        if (author.Address != null)
+        {
+            Console.WriteLine(
+                $"Address: {author.Address.Street} {author.Address.Number}, " +
+                $"{author.Address.City}, {author.Address.Country}");
+        }
+
+        foreach (Book book in author.Books)
+        {
+            Console.WriteLine($"Book: {book.Title}");
+        }
     }
 
 }

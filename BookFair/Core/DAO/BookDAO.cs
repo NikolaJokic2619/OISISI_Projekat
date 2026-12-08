@@ -45,6 +45,7 @@ namespace Core.DAO
             oldBook.Price = book.Price;
             oldBook.PageCount = book.PageCount;
             oldBook.Authors = book.Authors;
+            oldBook.AuthorID = book.AuthorID;
             oldBook.Publisher = book.Publisher;
             oldBook.PublisherId = book.PublisherId;
             oldBook.PurchasedBy = book.PurchasedBy;

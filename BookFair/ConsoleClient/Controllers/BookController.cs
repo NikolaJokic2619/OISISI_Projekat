@@ -84,6 +84,13 @@ namespace ConsoleClient.Controllers
             Console.WriteLine($" Price:             {book.Price:F2}");
             Console.WriteLine($" Publisher ID:      {book.PublisherId}");
             Console.WriteLine($" Number of pages:      {book.PageCount}");
+
+            Console.WriteLine(" Authors:");
+
+            foreach (Author author in book.Authors)
+            {
+                Console.WriteLine($" - {author.Name} {author.Surname}");
+            }
         }
 
         public static Book InputBook()
@@ -127,6 +134,7 @@ namespace ConsoleClient.Controllers
             Book updatedBook = InputBook();
             updatedBook.Id = id;
             updatedBook.Authors = book.Authors;
+            updatedBook.AuthorID = book.AuthorID;
             updatedBook.PurchasedBy = book.PurchasedBy;
             updatedBook.WishlistedBy = book.WishlistedBy;
 
