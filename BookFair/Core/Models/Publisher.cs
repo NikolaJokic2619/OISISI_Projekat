@@ -10,7 +10,7 @@ public class Publisher : ISerializable
     public int Id { get; set; }
     public string Password { get; set; }
     public string NameOfThePublisher { get; set; }
-    public Author ChiefPublisher { get; set; }
+    public Author? ChiefPublisher { get; set; }
     public int ChiefAuthorId { get; set; }
     public List<Author> ListOfAuthors { get; set; } = new List<Author>();
     public List<Book> ListOfBooks { get; set; } = new List<Book>();

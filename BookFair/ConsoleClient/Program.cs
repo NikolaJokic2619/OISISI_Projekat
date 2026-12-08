@@ -9,7 +9,7 @@ try
     AuthorDAO authorDao = new();
     BookDAO bookDao = new();
     VisitorDAO visitorDao = new(bookDao);
-    PublisherDAO publisherDao = new();
+    PublisherDAO publisherDao = new(authorDao);
     ShopingDAO shoppingDao = new(visitorDao, bookDao);
 
     foreach (Visitor visitor in visitorDao.GetAllVisitors())
