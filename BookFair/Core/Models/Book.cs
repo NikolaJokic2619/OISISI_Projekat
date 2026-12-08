@@ -12,6 +12,7 @@ public class Book : ISerializable
     public decimal Price { get; set; }
     public int PageCount { get; set; }
     public List<Author> Authors { get; set; } = new();
+    public List<int> AuthorID { get; set; } = new();
     public Publisher Publisher { get; set; }
     public int PublisherId { get; set; }
     public List<Visitor> PurchasedBy { get; set; } = new();
@@ -21,7 +22,7 @@ public class Book : ISerializable
     {
         string[] csvValues =
         {
-            Id.ToString(), Isbn, Title, Genre, PublicationYear.ToString(), Price.ToString(), PageCount.ToString(), PublisherId.ToString("")
+            Id.ToString(), Isbn, Title, Genre, PublicationYear.ToString(), Price.ToString(), PageCount.ToString(), PublisherId.ToString(""), string.Join(";", AuthorID)
         };
         return csvValues;
     }
@@ -41,5 +42,6 @@ public class Book : ISerializable
         Price = decimal.Parse(values[5]);
         PageCount = int.Parse(values[6]);
         PublisherId = int.Parse(values[7]);
+        AuthorID = values.Length == 9 && !string.IsNullOrWhiteSpace(values[8]) ? values[8].Split(';').Select(int.Parse).ToList() : new List<int>();
     }
 }
