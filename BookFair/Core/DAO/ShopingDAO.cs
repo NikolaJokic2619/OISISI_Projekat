@@ -56,6 +56,13 @@ namespace Core.DAO
                     book.PurchasedBy.Add(visitor);
                 }
             }
+
+            foreach (Visitor visitor in _visitorDao.GetAllVisitors())
+            {
+                visitor.AverageRating = visitor.ListOfBoughtBooks.Count == 0
+                    ? 0.0
+                    : visitor.ListOfBoughtBooks.Average(purchase => purchase.Rating);
+            }
         }
 
         private int GenerateID()
