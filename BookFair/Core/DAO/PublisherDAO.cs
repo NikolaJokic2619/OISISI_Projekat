@@ -11,10 +11,18 @@ namespace Core.DAO
         private readonly List<Publisher> _publishers;
         private readonly Storage<Publisher> _storage;
 
-        public PublisherDAO()
+        private readonly AuthorDAO _authorDao;
+
+        public PublisherDAO(AuthorDAO authorDao)
         {
+            _authorDao = authorDao;
             _storage = new Storage<Publisher>("publisher.csv");
             _publishers = _storage.Load();
+
+            foreach (Publisher publisher in _publishers)
+            {
+                publisher.ChiefPublisher = _authorDao.GetAuthorById(publisher.ChiefAuthorId);
+            }
         }
 
         private int GenerateID()
@@ -25,6 +33,7 @@ namespace Core.DAO
         public Publisher AddPublisher(Publisher publisher)
         {
             publisher.Id = GenerateID();
+            publisher.ChiefPublisher = _authorDao.GetAuthorById(publisher.ChiefAuthorId);
             _publishers.Add(publisher);
             _storage.Save(_publishers);
             return publisher;
@@ -40,8 +49,8 @@ namespace Core.DAO
 
             oldPublisher.Password = publisher.Password;
             oldPublisher.NameOfThePublisher = publisher.NameOfThePublisher;
-            oldPublisher.ChiefPublisher = publisher.ChiefPublisher;
             oldPublisher.ChiefAuthorId = publisher.ChiefAuthorId;
+            oldPublisher.ChiefPublisher = _authorDao.GetAuthorById(oldPublisher.ChiefAuthorId);
             oldPublisher.ListOfAuthors = publisher.ListOfAuthors;
             oldPublisher.ListOfBooks = publisher.ListOfBooks;
 

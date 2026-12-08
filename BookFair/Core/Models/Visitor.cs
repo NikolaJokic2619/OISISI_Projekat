@@ -49,7 +49,7 @@ namespace Core.Models
                 CurrentYearOfMembership.ToString(),
                 StatusString,
                 AverageRating.ToString(),
-                string.Join(";", WishList.Select(book => book.Id))
+                string.Join(";", WishListBookIds)
     };
             return csvValues;
         }
