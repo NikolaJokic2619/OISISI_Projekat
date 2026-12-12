@@ -17,12 +17,12 @@
         <Menu Grid.Row="0">
             <MenuItem Header="File">
                 <MenuItem Header="New"/>
-                <MenuItem Header="Save"/>
+                <MenuItem Header="Save" Click="Save_Click"/>
                 <MenuItem Header="Open">
                     <MenuItem Header="Visitors" Click="OpenVisitors_Click"/>
                     <MenuItem Header="Books" Click="OpenBooks_Click"/>
                     <MenuItem Header="Authors" Click="OpenAuthors_Click"/>
-                    <MenuItem Header="Publishers"/>
+                    <MenuItem Header="Publishers" Click="OpenPublishers_Click"/>
                     <MenuItem Header="Close" Click="Close_Click"/>
                 </MenuItem>
 

@@ -54,6 +54,18 @@ namespace WpfClient
 
             aboutWindow.ShowDialog();
         }
+        private void OpenPublishers_Click(object sender, RoutedEventArgs e)
+        {
+            PublisherWindow publisherWindow = new PublisherWindow();
+
+            publisherWindow.Owner = this;
+
+            publisherWindow.ShowDialog();
+        }
+        private void Save_Click(object sender, RoutedEventArgs e)
+        {
+            
+        }
 
     }
 }
