@@ -23,6 +23,14 @@ namespace WpfClient
         public MainWindow()
         {
             InitializeComponent();
+
+            Width = SystemParameters.PrimaryScreenWidth * 0.75;
+            Height = SystemParameters.PrimaryScreenHeight * 0.75;
+        }
+
+        private void Close_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
         }
     }
 }
