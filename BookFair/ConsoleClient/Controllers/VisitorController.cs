@@ -43,6 +43,8 @@ namespace ConsoleClient.Controllers
                         break;
                     case "0":
                         return;
+                    case null:
+                        return;
                     default:
                         Console.WriteLine("Invalid option!");
                         break;
@@ -146,13 +148,9 @@ namespace ConsoleClient.Controllers
                 Email = ConsoleInput.ReadRequiredText("Email: "),
                 NumberOfMembershipCard = ConsoleInput.ReadRequiredText("Membership card number: "),
                 CurrentYearOfMembership = ConsoleInput.ReadInt("Current membership year: "),
-                Status = ConsoleInput.ReadRequiredText("Status (P/B): ").ToUpper() switch
-                {
-                    "P" => Status.P,
-                    "B" => Status.B,
-                    _ => throw new ArgumentException("Invalid status.")
-                    // _ - ANY OTHER character besides P and B
-                },
+                Status = ConsoleInput.ReadChoice("Status (P/B): ", "P", "B") == "P"
+                    ? Status.P
+                    : Status.B,
                 AverageRating = 0.0
             };
 
