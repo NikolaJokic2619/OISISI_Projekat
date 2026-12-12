@@ -45,6 +45,24 @@ namespace WpfClient
             VisitorDataGrid.ItemsSource = visitorDao.GetAllVisitors();
         }
 
+        private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                SearchTextBox.Focus();
+                SearchTextBox.SelectAll();
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None &&
+                SearchTextBox.IsKeyboardFocusWithin)
+            {
+                Search_Click(sender, e);
+                e.Handled = true;
+            }
+        }
+
         private void Search_Click(object sender, RoutedEventArgs e)
         {
             if (MainTabControl.SelectedItem is not TabItem activeTab ||
