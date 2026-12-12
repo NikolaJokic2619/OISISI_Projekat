@@ -41,7 +41,7 @@ namespace Core.Models
                 Id.ToString(),
                 Name,
                 Surname,
-                DateOfBirth.ToString("dd/MM/yyyy"),
+                DateOfBirth.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 AddressId.ToString(),
                 TelephoneNumber,
                 Email,
