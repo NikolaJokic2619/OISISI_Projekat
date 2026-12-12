@@ -117,6 +117,11 @@ namespace Core.DAO
             return _visitors;
         }
 
+        public void Save()
+        {
+            _storage.Save(_visitors);
+        }
+
         public List<Visitor> GetAllVisitors(int page, int pageSize, string sortCriteria, SortDirection sortDirection)
         {
             IEnumerable<Visitor> visitors = _visitors;
