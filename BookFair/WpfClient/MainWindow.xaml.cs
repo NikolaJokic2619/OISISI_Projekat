@@ -29,28 +29,78 @@ namespace WpfClient
             Width = SystemParameters.PrimaryScreenWidth * 0.75;
             Height = SystemParameters.PrimaryScreenHeight * 0.75;
 
+            AddressDAO addressDao = new();
             AuthorDAO authorDao = new();
             PublisherDAO publisherDao = new(authorDao);
             BookDAO bookDao = new(authorDao, publisherDao);
+            VisitorDAO visitorDao = new(bookDao);
+
+            foreach (Visitor visitor in visitorDao.GetAllVisitors())
+            {
+                visitor.Address = addressDao.GetAddressById(visitor.AddressId);
+            }
 
             BookDataGrid.ItemsSource = bookDao.GetAllBooks();
+            AuthorDataGrid.ItemsSource = authorDao.GetAllAuthors();
+            VisitorDataGrid.ItemsSource = visitorDao.GetAllVisitors();
         }
 
         private void Search_Click(object sender, RoutedEventArgs e)
         {
             if (MainTabControl.SelectedItem is not TabItem activeTab ||
-                activeTab.Content != BookDataGrid)
+                activeTab.Content is not DataGrid grid)
             {
                 return;
             }
 
             string query = SearchTextBox.Text.Trim();
 
-            BookDataGrid.Items.Filter = query.Length == 0
-                ? null
-                : item => item is Book book &&
-                    (book.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                     book.Isbn.Contains(query, StringComparison.OrdinalIgnoreCase));
+            if (query.Length == 0)
+            {
+                grid.Items.Filter = null;
+                return;
+            }
+
+            if (grid == BookDataGrid)
+            {
+                grid.Items.Filter = item => item is Book book &&
+                    (ContainsText(book.Title, query) || ContainsText(book.Isbn, query));
+                return;
+            }
+
+            string[] terms = query.Split(',', StringSplitOptions.TrimEntries);
+            int maxTerms = grid == VisitorDataGrid ? 3 : 2;
+
+            if (terms.Length > maxTerms || terms.Any(string.IsNullOrEmpty))
+            {
+                MessageBox.Show(this, "Enter a valid comma-separated search query.", "Search");
+                return;
+            }
+
+            grid.Items.Filter = item => item switch
+            {
+                Author author => MatchesName(author.Surname, author.Name, terms),
+
+                Visitor visitor when terms.Length == 3 =>
+                    ContainsText(visitor.NumberOfMembershipCard, terms[0]) &&
+                    ContainsText(visitor.Name, terms[1]) &&
+                    ContainsText(visitor.Surname, terms[2]),
+
+                Visitor visitor => MatchesName(visitor.Surname, visitor.Name, terms),
+
+                _ => false
+            };
+        }
+
+        private static bool MatchesName(string surname, string name, string[] terms)
+        {
+            return ContainsText(surname, terms[0]) &&
+                (terms.Length == 1 || ContainsText(name, terms[1]));
+        }
+
+        private static bool ContainsText(string value, string query)
+        {
+            return value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
         }
 
         private void Close_Click(object sender, RoutedEventArgs e)
