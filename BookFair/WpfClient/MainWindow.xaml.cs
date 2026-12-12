@@ -37,10 +37,9 @@ namespace WpfClient
 
             _addressDao = new AddressDAO();
             _authorDao = new AuthorDAO();
-            _bookDao = new BookDAO();
-
-            _visitorDao = new VisitorDAO(_bookDao);
             _publisherDao = new PublisherDAO(_authorDao);
+            _bookDao = new BookDAO(_authorDao, _publisherDao);
+            _visitorDao = new VisitorDAO(_bookDao);
             _shoppingDao = new ShopingDAO(_visitorDao, _bookDao);
 
             ConnectEntities();
@@ -48,20 +47,6 @@ namespace WpfClient
 
         private void ConnectEntities()
         {
-            foreach (Book book in _bookDao.GetAllBooks())
-            {
-                foreach (int authorId in book.AuthorID)
-                {
-                    Author? author = _authorDao.GetAuthorById(authorId);
-
-                    if (author != null)
-                    {
-                        book.Authors.Add(author);
-                        author.Books.Add(book);
-                    }
-                }
-            }
-
             foreach (Visitor visitor in _visitorDao.GetAllVisitors())
             {
                 Address? address =
