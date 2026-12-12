@@ -124,7 +124,10 @@ namespace Core.DAO
         {
             return _shopings;
         }
-
+        public void Save()
+        {
+            _storage.Save(_shopings);
+        }
         public List<Shoping> GetAllShopings(int page, int pageSize, string sortCriteria, SortDirection sortDirection)
         {
             IEnumerable<Shoping> shopings = _shopings;

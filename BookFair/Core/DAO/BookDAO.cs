@@ -131,6 +131,10 @@ namespace Core.DAO
             return _books;
         }
 
+        public void Save()
+        {
+            _storage.Save(_books);
+        }
         public List<Book> GetAllBooks(int page, int pageSize, string sortCriteria, SortDirection sortDirection)
         {
             IEnumerable<Book> books = _books;

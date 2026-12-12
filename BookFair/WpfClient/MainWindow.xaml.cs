@@ -12,6 +12,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using Core.DAO;
+using Core.Models;
 
 namespace WpfClient
 {
@@ -20,12 +22,67 @@ namespace WpfClient
     /// </summary>
     public partial class MainWindow : Window
     {
+        private readonly AddressDAO _addressDao;
+        private readonly AuthorDAO _authorDao;
+        private readonly BookDAO _bookDao;
+        private readonly VisitorDAO _visitorDao;
+        private readonly PublisherDAO _publisherDao;
+        private readonly ShopingDAO _shoppingDao;
         public MainWindow()
         {
             InitializeComponent();
 
             Width = SystemParameters.PrimaryScreenWidth * 0.75;
             Height = SystemParameters.PrimaryScreenHeight * 0.75;
+
+            _addressDao = new AddressDAO();
+            _authorDao = new AuthorDAO();
+            _bookDao = new BookDAO();
+
+            _visitorDao = new VisitorDAO(_bookDao);
+            _publisherDao = new PublisherDAO(_authorDao);
+            _shoppingDao = new ShopingDAO(_visitorDao, _bookDao);
+
+            ConnectEntities();
+        }
+
+        private void ConnectEntities()
+        {
+            foreach (Book book in _bookDao.GetAllBooks())
+            {
+                foreach (int authorId in book.AuthorID)
+                {
+                    Author? author = _authorDao.GetAuthorById(authorId);
+
+                    if (author != null)
+                    {
+                        book.Authors.Add(author);
+                        author.Books.Add(book);
+                    }
+                }
+            }
+
+            foreach (Visitor visitor in _visitorDao.GetAllVisitors())
+            {
+                Address? address =
+                    _addressDao.GetAddressById(visitor.AddressId);
+
+                if (address != null)
+                {
+                    visitor.Address = address;
+                }
+            }
+
+            foreach (Author author in _authorDao.GetAllAuthors())
+            {
+                Address? address =
+                    _addressDao.GetAddressById(author.AddressId);
+
+                if (address != null)
+                {
+                    author.Address = address;
+                }
+            }
         }
 
         private void Close_Click(object sender, RoutedEventArgs e)
@@ -64,7 +121,14 @@ namespace WpfClient
         }
         private void Save_Click(object sender, RoutedEventArgs e)
         {
-            
+            _addressDao.Save();
+            _authorDao.Save();
+            _bookDao.Save();
+            _visitorDao.Save();
+            _publisherDao.Save();
+            _shoppingDao.Save();
+
+            MessageBox.Show("Data was saved successfully.");
         }
 
     }
