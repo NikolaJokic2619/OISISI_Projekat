@@ -14,6 +14,7 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using Core.DAO;
 using Core.Models;
+using System.Windows.Threading;
 
 namespace WpfClient
 {
@@ -30,6 +31,11 @@ namespace WpfClient
 
         public static readonly RoutedUICommand DeleteEntityCommand =
             new("Delete", nameof(DeleteEntityCommand), typeof(MainWindow));
+
+        private readonly DispatcherTimer _statusTimer = new()
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
 
         public MainWindow()
         {
@@ -52,6 +58,17 @@ namespace WpfClient
             BookDataGrid.ItemsSource = bookDao.GetAllBooks();
             AuthorDataGrid.ItemsSource = authorDao.GetAllAuthors();
             VisitorDataGrid.ItemsSource = visitorDao.GetAllVisitors();
+
+            _statusTimer.Tick += (_, _) => UpdateStatusClock();
+            Closed += (_, _) => _statusTimer.Stop();
+
+            UpdateStatusClock();
+            _statusTimer.Start();
+        }
+
+        private void UpdateStatusClock()
+        {
+            StatusClockText.Text = DateTime.Now.ToString("HH:mm:ss dd.MM.yyyy.");
         }
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

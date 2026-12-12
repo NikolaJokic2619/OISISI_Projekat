@@ -176,7 +176,31 @@
         </TabControl>
 
         <StatusBar Grid.Row="3">
-            <StatusBarItem Content="BookFair"/>
+            <StatusBar.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                </ItemsPanelTemplate>
+            </StatusBar.ItemsPanel>
+
+            <StatusBarItem Grid.Column="0">
+                <TextBlock>
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="{}{0} - {1}">
+                            <Binding ElementName="BookFairWindow" Path="Title"/>
+                            <Binding ElementName="MainTabControl" Path="SelectedItem.Header"/>
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+            </StatusBarItem>
+
+            <StatusBarItem Grid.Column="1">
+                <TextBlock x:Name="StatusClockText"/>
+            </StatusBarItem>
         </StatusBar>
         
     </Grid>
