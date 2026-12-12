@@ -71,6 +71,11 @@ namespace Core.DAO
             return _addresses;
         }
 
+        public void Save()
+        {
+            _storage.Save(_addresses);
+        }
+
         public List<Address> GetAllAddresses(int page, int pageSize, string sortCriteria, SortDirection sortDirection)
         {
             IEnumerable<Address> addresses = _addresses;

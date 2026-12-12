@@ -83,7 +83,7 @@ namespace Core.DAO
         }
         public void Save()
         {
-            _storage.Save(_authors);
+            _storage.Save(_publishers);
         }
         public List<Publisher> GetAllPublishers(int page, int pageSize, string sortCriteria, SortDirection sortDirection)
         {
