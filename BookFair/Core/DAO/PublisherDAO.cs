@@ -51,8 +51,6 @@ namespace Core.DAO
             oldPublisher.NameOfThePublisher = publisher.NameOfThePublisher;
             oldPublisher.ChiefAuthorId = publisher.ChiefAuthorId;
             oldPublisher.ChiefPublisher = _authorDao.GetAuthorById(oldPublisher.ChiefAuthorId);
-            oldPublisher.ListOfAuthors = publisher.ListOfAuthors;
-            oldPublisher.ListOfBooks = publisher.ListOfBooks;
 
             _storage.Save(_publishers);
 

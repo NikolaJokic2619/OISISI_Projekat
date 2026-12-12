@@ -10,11 +10,62 @@ namespace Core.DAO
     {
         private readonly List<Book> _books;
         private readonly Storage<Book> _storage;
+        private readonly AuthorDAO _authorDao;
+        private readonly PublisherDAO _publisherDao;
 
-        public BookDAO()
+        public BookDAO(AuthorDAO authorDao, PublisherDAO publisherDao)
         {
+            _authorDao = authorDao;
+            _publisherDao = publisherDao;
             _storage = new Storage<Book>("book.csv");
             _books = _storage.Load();
+
+            ConnectBooks();
+        }
+
+        private void ConnectBooks()
+        {
+            foreach (Author author in _authorDao.GetAllAuthors())
+            {
+                author.Books.Clear();
+            }
+
+            foreach (Publisher publisher in _publisherDao.GetAllPublishers())
+            {
+                publisher.ListOfBooks.Clear();
+                publisher.ListOfAuthors.Clear();
+            }
+
+            foreach (Book book in _books)
+            {
+                book.Authors.Clear();
+
+                foreach (int authorId in book.AuthorID.Distinct())
+                {
+                    Author? author = _authorDao.GetAuthorById(authorId);
+
+                    if (author is not null)
+                    {
+                        book.Authors.Add(author);
+                        author.Books.Add(book);
+                    }
+                }
+
+                book.Publisher = _publisherDao.GetPublisherById(book.PublisherId);
+
+                if (book.Publisher is not null)
+                {
+                    book.Publisher.ListOfBooks.Add(book);
+                }
+            }
+
+            foreach (Publisher publisher in _publisherDao.GetAllPublishers())
+            {
+                publisher.ListOfAuthors = publisher.ListOfBooks
+                    .SelectMany(book => book.Authors)
+                    .DistinctBy(author => author.Id)
+                    .ToList();
+            }
         }
 
         private int GenerateID()
@@ -27,6 +78,7 @@ namespace Core.DAO
             book.Id = GenerateID();
             _books.Add(book);
             _storage.Save(_books);
+            ConnectBooks();
             return book;
         }
 
@@ -44,14 +96,13 @@ namespace Core.DAO
             oldBook.PublicationYear = book.PublicationYear;
             oldBook.Price = book.Price;
             oldBook.PageCount = book.PageCount;
-            oldBook.Authors = book.Authors;
             oldBook.AuthorID = book.AuthorID;
-            oldBook.Publisher = book.Publisher;
             oldBook.PublisherId = book.PublisherId;
             oldBook.PurchasedBy = book.PurchasedBy;
             oldBook.WishlistedBy = book.WishlistedBy;
 
             _storage.Save(_books);
+            ConnectBooks();
 
             return oldBook;
         }
@@ -66,6 +117,7 @@ namespace Core.DAO
 
             _books.Remove(removingBook);
             _storage.Save(_books);
+            ConnectBooks();
             return removingBook;
         }
 

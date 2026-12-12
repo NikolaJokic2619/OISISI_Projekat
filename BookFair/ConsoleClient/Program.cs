@@ -7,24 +7,10 @@ try
 {
     AddressDAO addressDao = new();
     AuthorDAO authorDao = new();
-    BookDAO bookDao = new();
-    VisitorDAO visitorDao = new(bookDao);
     PublisherDAO publisherDao = new(authorDao);
+    BookDAO bookDao = new(authorDao, publisherDao);
+    VisitorDAO visitorDao = new(bookDao);
     ShopingDAO shoppingDao = new(visitorDao, bookDao);
-
-    foreach (Book book in bookDao.GetAllBooks())
-    {
-        foreach (int authorId in book.AuthorID)
-        {
-            Author? author = authorDao.GetAuthorById(authorId);
-
-            if (author != null)
-            {
-                book.Authors.Add(author);
-                author.Books.Add(book);
-            }
-        }
-    }
 
     foreach (Visitor visitor in visitorDao.GetAllVisitors())
     {
@@ -61,9 +47,9 @@ try
     {
         new AddressController(addressDao, authorDao, visitorDao),
         new AuthorController(authorDao, addressDao, publisherDao),
-        new BookController(bookDao),
+        new BookController(bookDao, authorDao, publisherDao),
         new VisitorController(visitorDao, addressDao, shoppingDao),
-        new PublisherController(publisherDao),
+        new PublisherController(publisherDao, authorDao),
         new ShoppingController(shoppingDao, visitorDao, bookDao)
     };
 

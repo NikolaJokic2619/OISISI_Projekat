@@ -9,10 +9,12 @@ namespace ConsoleClient.Controllers
     class PublisherController : Menu
     {
         private readonly PublisherDAO _publishersDAO;
+        private readonly AuthorDAO _authorDao;
 
-        public PublisherController(PublisherDAO publisherDAO)
+        public PublisherController(PublisherDAO publisherDAO, AuthorDAO authorDao)
         {
             _publishersDAO = publisherDAO;
+            _authorDao = authorDao;
         }
 
         public string Title => "Publishers";
@@ -84,21 +86,44 @@ namespace ConsoleClient.Controllers
             Console.WriteLine($" Number of books:   {publisher.ListOfBooks?.Count ?? 0}");
         }
 
-        public static Publisher InputPublisher()
+        public Publisher? InputPublisher()
         {
             Console.WriteLine("\n--- Enter publisher information ---");
+
+            List<Author> eligibleAuthors = _authorDao.GetAllAuthors()
+                .Where(author => author.YearsOfExperience >= 5)
+                .ToList();
+
+            Author? chief = ConsoleInput.SelectRecord(
+                "Chief author",
+                "Add an author with at least five years of experience first.",
+                eligibleAuthors,
+                author => author.Id,
+                author => $"{author.Name} {author.Surname}");
+
+            if (chief is null)
+            {
+                return null;
+            }
 
             return new Publisher
             {
                 NameOfThePublisher = ConsoleInput.ReadRequiredText("Publisher name: "),
                 Password = ConsoleInput.ReadRequiredText("Password: "),
-                ChiefAuthorId = ConsoleInput.ReadInt("Chief author ID: ")
+                ChiefAuthorId = chief.Id
             };
         }
 
         public void AddPublishers()
         {
-            Publisher publisher = _publishersDAO.AddPublisher(InputPublisher());
+            Publisher? input = InputPublisher();
+
+            if (input is null)
+            {
+                return;
+            }
+
+            Publisher publisher = _publishersDAO.AddPublisher(input);
             Console.WriteLine($"ID of the added publisher: {publisher.Id}");
         }
 
@@ -117,9 +142,15 @@ namespace ConsoleClient.Controllers
             PrintPublisher(publisher);
 
             Console.WriteLine("Enter all new values:");
-            Publisher updatedPublisher = InputPublisher();
-            updatedPublisher.Id = id;
 
+            Publisher? updatedPublisher = InputPublisher();
+
+            if (updatedPublisher is null)
+            {
+                return;
+            }
+
+            updatedPublisher.Id = id;
             _publishersDAO.UpdatePublisher(updatedPublisher);
             Console.WriteLine("Publisher updated.");
         }
