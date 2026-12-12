@@ -10,11 +10,15 @@ namespace ConsoleClient.Controllers
         private readonly BookDAO _booksDAO;
         private readonly AuthorDAO _authorDao;
         private readonly PublisherDAO _publisherDao;
-        public BookController(BookDAO bookDAO, AuthorDAO authorDao, PublisherDAO publisherDao)
+        private readonly ShopingDAO _shoppingDao;
+        private readonly VisitorDAO _visitorDao;
+        public BookController(BookDAO bookDAO, AuthorDAO authorDao, PublisherDAO publisherDao, ShopingDAO shopingDAO, VisitorDAO visitorDAO)
         {
             _booksDAO = bookDAO;
             _authorDao = authorDao;
             _publisherDao = publisherDao;
+            _shoppingDao = shopingDAO;
+            _visitorDao = visitorDAO;
         }
 
         public string Title => "Books";
@@ -196,6 +200,16 @@ namespace ConsoleClient.Controllers
         public void RemoveBooks()
         {
             int id = ConsoleInput.ReadInt("Book ID: ");
+
+            bool hasPurchases = _shoppingDao.GetAllShopings().Any(purchase => purchase.BookId == id);
+            bool isWishlisted = _visitorDao.GetAllVisitors().Any(visitor => visitor.WishListBookIds.Contains(id));
+
+            if (hasPurchases || isWishlisted)
+            {
+                Console.WriteLine("Cannot remove a book with purchases or wishlist entries.");
+                return;
+            }
+
             Book? removedBook = _booksDAO.RemoveBook(id);
 
             if (removedBook is null)

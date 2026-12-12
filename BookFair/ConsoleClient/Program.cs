@@ -46,10 +46,10 @@ try
     Menu[] menus =
     {
         new AddressController(addressDao, authorDao, visitorDao),
-        new AuthorController(authorDao, addressDao, publisherDao),
-        new BookController(bookDao, authorDao, publisherDao),
+        new AuthorController(authorDao, addressDao, publisherDao, bookDao),
+        new BookController(bookDao, authorDao, publisherDao, shoppingDao, visitorDao),
         new VisitorController(visitorDao, addressDao, shoppingDao),
-        new PublisherController(publisherDao, authorDao),
+        new PublisherController(publisherDao, authorDao, bookDao),
         new ShoppingController(shoppingDao, visitorDao, bookDao)
     };
 

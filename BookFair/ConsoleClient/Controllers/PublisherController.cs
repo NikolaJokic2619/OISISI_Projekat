@@ -10,11 +10,13 @@ namespace ConsoleClient.Controllers
     {
         private readonly PublisherDAO _publishersDAO;
         private readonly AuthorDAO _authorDao;
+        private readonly BookDAO _bookDao;
 
-        public PublisherController(PublisherDAO publisherDAO, AuthorDAO authorDao)
+        public PublisherController(PublisherDAO publisherDAO, AuthorDAO authorDao, BookDAO bookDao)
         {
             _publishersDAO = publisherDAO;
             _authorDao = authorDao;
+            _bookDao = bookDao;
         }
 
         public string Title => "Publishers";
@@ -158,6 +160,13 @@ namespace ConsoleClient.Controllers
         public void RemovePublishers()
         {
             int id = ConsoleInput.ReadInt("Publisher ID: ");
+
+            if (_bookDao.GetAllBooks().Any(book => book.PublisherId == id))
+            {
+                Console.WriteLine("Cannot remove a publisher with registered books.");
+                return;
+            }
+
             Publisher? removedPublisher = _publishersDAO.RemovePublisher(id);
 
             if (removedPublisher is null)
