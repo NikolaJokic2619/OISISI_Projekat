@@ -32,5 +32,28 @@ namespace WpfClient
         {
             Close();
         }
+        private void OpenVisitors_Click(object sender, RoutedEventArgs e)
+        {
+            MainTabControl.SelectedIndex = 0;
+        }
+
+        private void OpenAuthors_Click(object sender, RoutedEventArgs e)
+        {
+            MainTabControl.SelectedIndex = 1;
+        }
+
+        private void OpenBooks_Click(object sender, RoutedEventArgs e)
+        {
+            MainTabControl.SelectedIndex = 2;
+        }
+        private void About_Click(object sender, RoutedEventArgs e)
+        {
+            AboutWindow aboutWindow = new AboutWindow();
+
+            aboutWindow.Owner = this;
+
+            aboutWindow.ShowDialog();
+        }
+
     }
 }

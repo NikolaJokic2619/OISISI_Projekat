@@ -19,10 +19,10 @@
                 <MenuItem Header="New"/>
                 <MenuItem Header="Save"/>
                 <MenuItem Header="Open">
-                    <MenuItem Header="Visitors"/>
-                    <MenuItem Header="Books"/>
-                    <MenuItem Header="Authors"/>
-                    <MenuItem Header="Publisher"/>
+                    <MenuItem Header="Visitors" Click="OpenVisitors_Click"/>
+                    <MenuItem Header="Books" Click="OpenBooks_Click"/>
+                    <MenuItem Header="Authors" Click="OpenAuthors_Click"/>
+                    <MenuItem Header="Publishers"/>
                     <MenuItem Header="Close" Click="Close_Click"/>
                 </MenuItem>
 
@@ -34,7 +34,7 @@
             </MenuItem>
             
             <MenuItem Header="Help">
-                <MenuItem Header="About"/>
+                <MenuItem Header="About" Click="About_Click"/>
             </MenuItem>
         </Menu>
 
@@ -49,7 +49,7 @@
             <Button Content="Search"/>
         </ToolBar>
 
-        <TabControl Grid.Row="2" Margin="10">
+        <TabControl x:Name="MainTabControl" Grid.Row="2" Margin="10">
             <TabItem Header="Visitors">
                 <DataGrid x:Name="VisitorDataGrid"
                           AutoGenerateColumns="False"
