@@ -15,9 +15,27 @@
         </Grid.RowDefinitions>
 
         <Menu Grid.Row="0">
-            <MenuItem Header="File"/>
-            <MenuItem Header="Edit"/>
-            <MenuItem Header="Help"/>
+            <MenuItem Header="File">
+                <MenuItem Header="New"/>
+                <MenuItem Header="Save"/>
+                <MenuItem Header="Open">
+                    <MenuItem Header="Visitors"/>
+                    <MenuItem Header="Books"/>
+                    <MenuItem Header="Authors"/>
+                    <MenuItem Header="Publisher"/>
+                    <MenuItem Header="Close" Click="Close_Click"/>
+                </MenuItem>
+
+            </MenuItem>
+
+            <MenuItem Header="Edit">
+                <MenuItem Header="Edit"/>
+                <MenuItem Header="Close" Click="Close_Click"/>
+            </MenuItem>
+            
+            <MenuItem Header="Help">
+                <MenuItem Header="About"/>
+            </MenuItem>
         </Menu>
 
         <ToolBar Grid.Row="1">
