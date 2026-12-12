@@ -6,7 +6,26 @@
         xmlns:local="clr-namespace:WpfClient"
         mc:Ignorable="d"
         Title="BookFair" WindowStartupLocation="CenterScreen"
-        PreviewKeyDown="Window_PreviewKeyDown">
+        PreviewKeyDown="Window_PreviewKeyDown"
+        x:Name="BookFairWindow">
+    
+    <Window.InputBindings>
+        <KeyBinding Key="N" Modifiers="Control"
+            Command="{x:Static local:MainWindow.AddEntityCommand}"
+            CommandTarget="{Binding ElementName=BookFairWindow}"
+            CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent}"/>
+
+        <KeyBinding Key="E" Modifiers="Control"
+            Command="{x:Static local:MainWindow.EditEntityCommand}"
+            CommandTarget="{Binding ElementName=BookFairWindow}"
+            CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent.SelectedItem}"/>
+
+        <KeyBinding Key="D" Modifiers="Control"
+            Command="{x:Static local:MainWindow.DeleteEntityCommand}"
+            CommandTarget="{Binding ElementName=BookFairWindow}"
+            CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent.SelectedItem}"/>
+    </Window.InputBindings>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height ="Auto"/>
@@ -56,22 +75,32 @@
             </DockPanel.Resources>
 
             <ToolBar DockPanel.Dock="Left">
-
-                <Button ToolTip="Add a new item"
-                AutomationProperties.Name="Add">
+                <Button Command="{x:Static local:MainWindow.AddEntityCommand}"
+                        CommandTarget="{Binding ElementName=BookFairWindow}"
+                        CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent}"
+                        ToolTip="Add to the active tab (Ctrl+N)"
+                        ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="Add">
                     <Path Data="M 2,8 H 14 M 8,2 V 14"/>
                 </Button>
 
-                <Button ToolTip="Edit selected item"
-                AutomationProperties.Name="Edit">
+                <Button Command="{x:Static local:MainWindow.EditEntityCommand}"
+                        CommandTarget="{Binding ElementName=BookFairWindow}"
+                        CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent.SelectedItem}"
+                        ToolTip="Edit selected item (Ctrl+E)"
+                        ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="Edit">
                     <Path Data="M 2,14 L 3,10 L 11,2 L 14,5 L 6,13 Z M 9,4 L 12,7"/>
                 </Button>
 
-                <Button ToolTip="Delete selected item"
-                AutomationProperties.Name="Delete">
+                <Button Command="{x:Static local:MainWindow.DeleteEntityCommand}"
+                        CommandTarget="{Binding ElementName=BookFairWindow}"
+                        CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent.SelectedItem}"
+                        ToolTip="Delete selected item (Ctrl+D)"
+                        ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="Delete">
                     <Path Data="M 3,4 H 13 M 6,4 V 2 H 10 V 4 M 4,4 L 5,14 H 11 L 12,4 M 7,6 V 12 M 9,6 V 12"/>
                 </Button>
-
             </ToolBar>
 
             <StackPanel DockPanel.Dock="Right"

@@ -22,6 +22,15 @@ namespace WpfClient
     /// </summary>
     public partial class MainWindow : Window
     {
+        public static readonly RoutedUICommand AddEntityCommand =
+    new("Add", nameof(AddEntityCommand), typeof(MainWindow));
+
+        public static readonly RoutedUICommand EditEntityCommand =
+            new("Edit", nameof(EditEntityCommand), typeof(MainWindow));
+
+        public static readonly RoutedUICommand DeleteEntityCommand =
+            new("Delete", nameof(DeleteEntityCommand), typeof(MainWindow));
+
         public MainWindow()
         {
             InitializeComponent();
