@@ -13,7 +13,7 @@ public class Book : ISerializable
     public int PageCount { get; set; }
     public List<Author> Authors { get; set; } = new();
     public List<int> AuthorID { get; set; } = new();
-    public Publisher Publisher { get; set; }
+    public Publisher? Publisher { get; set; }
     public int PublisherId { get; set; }
     public List<Visitor> PurchasedBy { get; set; } = new();
     public List<Visitor> WishlistedBy { get; set; } = new();

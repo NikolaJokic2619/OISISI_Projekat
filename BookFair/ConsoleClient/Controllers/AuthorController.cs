@@ -11,12 +11,14 @@ internal class AuthorController : Menu
     private readonly AuthorDAO _authorDao;
     private readonly AddressDAO _addressDao;
     private readonly PublisherDAO _publisherDao;
+    private readonly BookDAO _bookDao;
 
-    public AuthorController(AuthorDAO authorDao, AddressDAO addressDao, PublisherDAO publisherDao)
+    public AuthorController(AuthorDAO authorDao, AddressDAO addressDao, PublisherDAO publisherDao, BookDAO bookDao)
     {
         _authorDao = authorDao;
         _addressDao = addressDao;
         _publisherDao = publisherDao;
+        _bookDao = bookDao;
     }
 
     public string Title => "Authors";
@@ -118,6 +120,12 @@ internal class AuthorController : Menu
         if (_publisherDao.GetAllPublishers().Any(publisher => publisher.ChiefAuthorId == id))
         {
             Console.WriteLine("This author is a publisher's chief author. Change that assignment before removing the author.");
+            return;
+        }
+
+        if (_bookDao.GetAllBooks().Any(book => book.AuthorID.Contains(id)))
+        {
+            Console.WriteLine("Cannot remove an author assigned to a book.");
             return;
         }
 

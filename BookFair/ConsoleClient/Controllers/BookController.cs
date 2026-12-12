@@ -8,10 +8,17 @@ namespace ConsoleClient.Controllers
     class BookController : Menu
     {
         private readonly BookDAO _booksDAO;
-
-        public BookController(BookDAO bookDAO)
+        private readonly AuthorDAO _authorDao;
+        private readonly PublisherDAO _publisherDao;
+        private readonly ShopingDAO _shoppingDao;
+        private readonly VisitorDAO _visitorDao;
+        public BookController(BookDAO bookDAO, AuthorDAO authorDao, PublisherDAO publisherDao, ShopingDAO shopingDAO, VisitorDAO visitorDAO)
         {
             _booksDAO = bookDAO;
+            _authorDao = authorDao;
+            _publisherDao = publisherDao;
+            _shoppingDao = shopingDAO;
+            _visitorDao = visitorDAO;
         }
 
         public string Title => "Books";
@@ -95,9 +102,48 @@ namespace ConsoleClient.Controllers
             }
         }
 
-        public static Book InputBook()
+        public Book? InputBook()
         {
             Console.WriteLine("\n--- Enter book information ---");
+
+            Publisher? publisher = ConsoleInput.SelectRecord(
+                "Publisher", "Add a publisher first.",
+                _publisherDao.GetAllPublishers(), item => item.Id, item => item.NameOfThePublisher);
+
+            if (publisher is null)
+            {
+                return null;
+            }
+
+            List<int> authorIds = new();
+            List<Author> availableAuthors = new(_authorDao.GetAllAuthors());
+
+            if (availableAuthors.Count == 0)
+            {
+                Console.WriteLine("Add an author first.");
+                return null;
+            }
+
+            while (availableAuthors.Count > 0)
+            {
+                Author? author = ConsoleInput.SelectRecord(
+                    "Author", "No authors available.",
+                    availableAuthors, item => item.Id, item => $"{item.Name} {item.Surname}");
+
+                if (author is null)
+                {
+                    return null;
+                }
+
+                authorIds.Add(author.Id);
+                availableAuthors.Remove(author);
+
+                if (availableAuthors.Count == 0 ||
+                    ConsoleInput.ReadChoice("Add another author (Y/N): ", "Y", "N") == "N")
+                {
+                    break;
+                }
+            }
 
             return new Book
             {
@@ -105,7 +151,8 @@ namespace ConsoleClient.Controllers
                 Isbn = ConsoleInput.ReadRequiredText("ISBN: "),
                 PublicationYear = ConsoleInput.ReadInt("Publication year: "),
                 Price = ConsoleInput.ReadDecimalInRange("Price: ", 0),
-                PublisherId = ConsoleInput.ReadInt("Publisher ID: "),
+                PublisherId = publisher.Id,
+                AuthorID = authorIds,
                 PageCount = ConsoleInput.ReadIntInRange("Number of pages: ", 1),
                 Genre = ConsoleInput.ReadRequiredText("Genre of the book: ")
             };
@@ -113,7 +160,13 @@ namespace ConsoleClient.Controllers
 
         public void AddBooks()
         {
-            Book book = _booksDAO.AddBook(InputBook());
+            Book? input = InputBook();
+            if (input is null)
+            {
+                return;
+            }
+
+            Book book = _booksDAO.AddBook(input);
             Console.WriteLine($"ID of the added book: {book.Id}");
         }
 
@@ -132,10 +185,12 @@ namespace ConsoleClient.Controllers
             PrintBook(book);
 
             Console.WriteLine("Enter all new values:");
-            Book updatedBook = InputBook();
+            Book? updatedBook = InputBook();
+            if (updatedBook is null)
+            {
+                return;
+            }
             updatedBook.Id = id;
-            updatedBook.Authors = book.Authors;
-            updatedBook.AuthorID = book.AuthorID;
             updatedBook.PurchasedBy = book.PurchasedBy;
             updatedBook.WishlistedBy = book.WishlistedBy;
 
@@ -146,6 +201,16 @@ namespace ConsoleClient.Controllers
         public void RemoveBooks()
         {
             int id = ConsoleInput.ReadInt("Book ID: ");
+
+            bool hasPurchases = _shoppingDao.GetAllShopings().Any(purchase => purchase.BookId == id);
+            bool isWishlisted = _visitorDao.GetAllVisitors().Any(visitor => visitor.WishListBookIds.Contains(id));
+
+            if (hasPurchases || isWishlisted)
+            {
+                Console.WriteLine("Cannot remove a book with purchases or wishlist entries.");
+                return;
+            }
+
             Book? removedBook = _booksDAO.RemoveBook(id);
 
             if (removedBook is null)
