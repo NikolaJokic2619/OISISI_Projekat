@@ -5,8 +5,55 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:WpfClient"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="BookFair" WindowStartupLocation="CenterScreen">
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height ="Auto"/>
+            <RowDefinition Height ="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Menu Grid.Row="0">
+            <MenuItem Header="File"/>
+            <MenuItem Header="Edit"/>
+            <MenuItem Header="Help"/>
+        </Menu>
+
+        <ToolBar Grid.Row="1">
+            <Button Content="Add"/>
+            <Button Content="Change"/>
+            <Button Content="Delete"/>
+
+            <Separator/>
+
+            <TextBox Width="150"/>
+            <Button Content="Search"/>
+        </ToolBar>
+
+        <TabControl Grid.Row="2" Margin="10">
+            <TabItem Header="Visitors">
+                <DataGrid x:Name="VisitorDataGrid"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"/>
+            </TabItem>
+
+            <TabItem Header="Authors">
+                <DataGrid x:Name="AuthorDataGrid"
+              AutoGenerateColumns="False"
+              IsReadOnly="True"/>
+            </TabItem>
+
+            <TabItem Header="Books">
+                <DataGrid x:Name="BookDataGrid"
+              AutoGenerateColumns="False"
+              IsReadOnly="True"/>
+            </TabItem>
+        </TabControl>
+
+        <StatusBar Grid.Row="3">
+            <StatusBarItem Content="BookFair"/>
+        </StatusBar>
         
     </Grid>
 </Window>
