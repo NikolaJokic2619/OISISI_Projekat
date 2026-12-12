@@ -29,9 +29,9 @@ public class Book : ISerializable
 
     public void FromCSV(string[] values)
     {
-        if (values.Length != 8)
+        if (values.Length != 8 && values.Length != 9)
         {
-            throw new ArgumentException("An address must contain 8 fields.");
+            throw new ArgumentException("A book must contain 8 or 9 fields.");
         }
 
         Id = int.Parse(values[0]);
