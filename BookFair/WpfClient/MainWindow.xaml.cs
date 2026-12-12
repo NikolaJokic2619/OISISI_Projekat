@@ -121,7 +121,14 @@ namespace WpfClient
         }
         private void Save_Click(object sender, RoutedEventArgs e)
         {
-            
+            _addressDao.Save();
+            _authorDao.Save();
+            _bookDao.Save();
+            _visitorDao.Save();
+            _publisherDao.Save();
+            _shoppingDao.Save();
+
+            MessageBox.Show("Data was saved successfully.");
         }
 
     }

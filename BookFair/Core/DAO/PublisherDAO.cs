@@ -81,7 +81,10 @@ namespace Core.DAO
         {
             return _publishers;
         }
-
+        public void Save()
+        {
+            _storage.Save(_authors);
+        }
         public List<Publisher> GetAllPublishers(int page, int pageSize, string sortCriteria, SortDirection sortDirection)
         {
             IEnumerable<Publisher> publishers = _publishers;
