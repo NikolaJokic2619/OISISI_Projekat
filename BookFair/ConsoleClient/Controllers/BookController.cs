@@ -46,6 +46,8 @@ namespace ConsoleClient.Controllers
                         break;
                     case "0":
                         return;
+                    case null:
+                        return;
                     default:
                         Console.WriteLine("Invalid option!");
                         break;
@@ -148,11 +150,10 @@ namespace ConsoleClient.Controllers
                 Title = ConsoleInput.ReadRequiredText("Title: "),
                 Isbn = ConsoleInput.ReadRequiredText("ISBN: "),
                 PublicationYear = ConsoleInput.ReadInt("Publication year: "),
-                Price = decimal.Parse(
-                    ConsoleInput.ReadRequiredText("Price: ")),
+                Price = ConsoleInput.ReadDecimalInRange("Price: ", 0),
                 PublisherId = publisher.Id,
                 AuthorID = authorIds,
-                PageCount = ConsoleInput.ReadInt("Number of pages: "),
+                PageCount = ConsoleInput.ReadIntInRange("Number of pages: ", 1),
                 Genre = ConsoleInput.ReadRequiredText("Genre of the book: ")
             };
         }

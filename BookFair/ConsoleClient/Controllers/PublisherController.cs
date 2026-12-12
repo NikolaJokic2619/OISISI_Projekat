@@ -44,6 +44,8 @@ namespace ConsoleClient.Controllers
                         break;
                     case "0":
                         return;
+                    case null:
+                        return;
                     default:
                         Console.WriteLine("Invalid option!");
                         break;

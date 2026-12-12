@@ -159,4 +159,22 @@ internal static class ConsoleInput
 
         return input.Trim();
     }
+
+
+
+    public static string ReadChoice(string prompt, params string[] options)
+    {
+        while (true)
+        {
+            string input = ReadRequiredText(prompt).ToUpperInvariant();
+
+            if (options.Contains(input))
+            {
+                return input;
+            }
+
+            Console.WriteLine($"Choose one of: {string.Join(", ", options)}.");
+        }
+    }
+
 }
