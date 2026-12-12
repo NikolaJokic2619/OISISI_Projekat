@@ -12,6 +12,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using Core.DAO;
+using Core.Models;
 
 namespace WpfClient
 {
@@ -26,6 +28,29 @@ namespace WpfClient
 
             Width = SystemParameters.PrimaryScreenWidth * 0.75;
             Height = SystemParameters.PrimaryScreenHeight * 0.75;
+
+            AuthorDAO authorDao = new();
+            PublisherDAO publisherDao = new(authorDao);
+            BookDAO bookDao = new(authorDao, publisherDao);
+
+            BookDataGrid.ItemsSource = bookDao.GetAllBooks();
+        }
+
+        private void Search_Click(object sender, RoutedEventArgs e)
+        {
+            if (MainTabControl.SelectedItem is not TabItem activeTab ||
+                activeTab.Content != BookDataGrid)
+            {
+                return;
+            }
+
+            string query = SearchTextBox.Text.Trim();
+
+            BookDataGrid.Items.Filter = query.Length == 0
+                ? null
+                : item => item is Book book &&
+                    (book.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                     book.Isbn.Contains(query, StringComparison.OrdinalIgnoreCase));
         }
 
         private void Close_Click(object sender, RoutedEventArgs e)
@@ -64,7 +89,7 @@ namespace WpfClient
         }
         private void Save_Click(object sender, RoutedEventArgs e)
         {
-            
+
         }
 
     }
