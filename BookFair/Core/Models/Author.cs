@@ -21,7 +21,7 @@ public class Author : ISerializable
     {
         string[] csvValues =
         {
-            Id.ToString(), Name, Surname, DateOfBirth.ToString("dd/MM/yyyy"), AddressId.ToString(), TelephoneNumber, Email, IdentityCardNumber, YearsOfExperience.ToString()
+            Id.ToString(), Name, Surname, DateOfBirth.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), AddressId.ToString(), TelephoneNumber, Email, IdentityCardNumber, YearsOfExperience.ToString()
         };
         return csvValues;
     }
