@@ -32,6 +32,8 @@ namespace WpfClient
         public static readonly RoutedUICommand DeleteEntityCommand =
             new("Delete", nameof(DeleteEntityCommand), typeof(MainWindow));
 
+        private readonly Dictionary<DataGrid, string> _appliedSearchQueries = new();
+
         private readonly DispatcherTimer _statusTimer = new()
         {
             Interval = TimeSpan.FromSeconds(1)
@@ -58,6 +60,8 @@ namespace WpfClient
             BookDataGrid.ItemsSource = bookDao.GetAllBooks();
             AuthorDataGrid.ItemsSource = authorDao.GetAllAuthors();
             VisitorDataGrid.ItemsSource = visitorDao.GetAllVisitors();
+
+            MainTabControl.SelectionChanged += MainTabControl_SelectionChanged;
 
             _statusTimer.Tick += (_, _) => UpdateStatusClock();
             Closed += (_, _) => _statusTimer.Stop();
@@ -91,8 +95,7 @@ namespace WpfClient
 
         private void Search_Click(object sender, RoutedEventArgs e)
         {
-            if (MainTabControl.SelectedItem is not TabItem activeTab ||
-                activeTab.Content is not DataGrid grid)
+            if (MainTabControl.SelectedContent is not DataGrid grid)
             {
                 return;
             }
@@ -102,6 +105,7 @@ namespace WpfClient
             if (query.Length == 0)
             {
                 grid.Items.Filter = null;
+                _appliedSearchQueries.Remove(grid);
                 return;
             }
 
@@ -109,6 +113,8 @@ namespace WpfClient
             {
                 grid.Items.Filter = item => item is Book book &&
                     (ContainsText(book.Title, query) || ContainsText(book.Isbn, query));
+
+                _appliedSearchQueries[grid] = query;
                 return;
             }
 
@@ -134,6 +140,22 @@ namespace WpfClient
 
                 _ => false
             };
+
+            _appliedSearchQueries[grid] = query;
+        }
+
+        private void MainTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!ReferenceEquals(e.Source, MainTabControl))
+            {
+                return;
+            }
+
+            SearchTextBox.Text =
+                MainTabControl.SelectedContent is DataGrid grid &&
+                _appliedSearchQueries.TryGetValue(grid, out string query)
+                    ? query
+                    : string.Empty;
         }
 
         private static bool MatchesName(string surname, string name, string[] terms)
