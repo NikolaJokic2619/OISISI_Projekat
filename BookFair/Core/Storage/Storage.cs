@@ -36,13 +36,25 @@ namespace Core.Storage
             return objects;
         }
 
+
         public void Save(List<T> objects)
         {
-            string serializedObjects = _serializer.ToCSV(objects);
-            using (StreamWriter streamWriter = new StreamWriter(_fileName))
+            string tempFile = _fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
             {
-                streamWriter.Write(serializedObjects);
+                File.WriteAllText(tempFile, _serializer.ToCSV(objects));
+                File.Move(tempFile, _fileName, overwrite: true);
+            }
+            finally
+            {
+                try
+                {
+                    File.Delete(tempFile);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
         }
+
     }
 }

@@ -82,6 +82,7 @@ namespace WpfClient
             AuthorDataGrid.ItemsSource = _authorDao.GetAllAuthors();
             VisitorDataGrid.ItemsSource = _visitorDao.GetAllVisitors();
 
+            CommandBindings.Add(new CommandBinding(AddEntityCommand, AddEntity_Executed));
             MainTabControl.SelectionChanged += MainTabControl_SelectionChanged;
 
             _statusTimer.Tick += (_, _) => UpdateStatusClock();
@@ -90,6 +91,116 @@ namespace WpfClient
             UpdateStatusClock();
             _statusTimer.Start();
         }
+
+
+        private void AddEntity_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            if (MainTabControl.SelectedContent is not DataGrid grid)
+                return;
+
+            AddEntityWindow dialog;
+            if (grid == VisitorDataGrid)
+            {
+                dialog = AddEntityWindow.ForVisitor(_visitorDao.GetAllVisitors());
+            }
+            else if (grid == AuthorDataGrid)
+            {
+                dialog = AddEntityWindow.ForAuthor(_authorDao.GetAllAuthors());
+            }
+            else
+            {
+                var authors = _authorDao.GetAllAuthors();
+                var publishers = _publisherDao.GetAllPublishers();
+                if (authors.Count == 0 || publishers.Count == 0)
+                {
+                    MessageBox.Show(this, "A book needs at least one registered author and a publisher.", "Add book");
+                    return;
+                }
+
+                dialog = AddEntityWindow.ForBook(_bookDao.GetAllBooks(), authors, publishers);
+            }
+
+            dialog.Owner = this;
+            if (dialog.ShowDialog() != true)
+                return;
+
+            object added = dialog.Result;
+            try
+            {
+                switch (added)
+                {
+                    case Visitor visitor:
+                        AddWithAddress(visitor.Address,
+                            id => { visitor.AddressId = id; _visitorDao.AddVisitor(visitor); },
+                            () => _visitorDao.GetAllVisitors().Remove(visitor));
+                        break;
+                    case Author author:
+                        AddWithAddress(author.Address,
+                            id => { author.AddressId = id; _authorDao.AddAuthor(author); },
+                            () => _authorDao.GetAllAuthors().Remove(author));
+                        break;
+                    case Book book:
+                        try
+                        {
+                            _bookDao.AddBook(book);
+                        }
+                        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+                        {
+                            _bookDao.GetAllBooks().Remove(book);
+                            throw;
+                        }
+                        break;
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, "The record could not be saved.\n" + ex.Message,
+                    "Add record", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            grid.Items.Refresh();
+            if (!grid.Items.Contains(added))
+            {
+                grid.Items.Filter = null;
+                _appliedSearchQueries.Remove(grid);
+                SearchTextBox.Clear();
+            }
+
+            grid.SelectedItem = added;
+            grid.ScrollIntoView(added);
+        }
+
+        private void AddWithAddress(Address address, Action<int> savePerson, Action removeUnsavedPerson)
+        {
+            bool addressSaved = false;
+            try
+            {
+                _addressDao.AddAddress(address);
+                addressSaved = true;
+                savePerson(address.Id);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                removeUnsavedPerson();
+                _addressDao.GetAllAddresses().Remove(address);
+                if (addressSaved)
+                {
+                    try
+                    {
+                        _addressDao.Save();
+                    }
+                    catch (Exception rollbackError) when (rollbackError is System.IO.IOException or UnauthorizedAccessException)
+                    {
+                        _addressDao.GetAllAddresses().Add(address);
+                        throw new System.IO.IOException(
+                            "The person was not added and the saved address could not be removed.", rollbackError);
+                    }
+                }
+                throw;
+            }
+        }
+
 
         private void UpdateStatusClock()
         {

@@ -1,0 +1,244 @@
+﻿
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net.Mail;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using Core.Models;
+
+namespace WpfClient;
+
+internal sealed class AddEntityWindow : Window
+{
+    private readonly StackPanel _fields = new() { Margin = new Thickness(18, 12, 18, 12) };
+    private readonly Button _confirm = new() { Content = "Confirm", IsDefault = true, MinWidth = 85, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly List<Func<bool>> _rules = new();
+    private static readonly string[] BirthDateFormats = { "d'.'M'.'yyyy", "d'.'M'.'yyyy'.'", "d'/'M'/'yyyy" };
+
+    public object? Result { get; private set; }
+
+    private AddEntityWindow(string title)
+    {
+        Title = title;
+        Width = 455;
+        SizeToContent = SizeToContent.Height;
+        ResizeMode = ResizeMode.NoResize;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = false;
+
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 85 };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(_confirm);
+
+        var footer = new StackPanel { Margin = new Thickness(18, 0, 18, 16) };
+        footer.Children.Add(buttons);
+
+        var content = new DockPanel();
+        DockPanel.SetDock(footer, Dock.Bottom);
+        content.Children.Add(footer);
+        content.Children.Add(new ScrollViewer
+        {
+            MaxHeight = Math.Min(570, SystemParameters.WorkArea.Height * 0.62),
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = _fields
+        });
+        Content = content;
+    }
+
+    public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing)
+    {
+        var form = new AddEntityWindow("Add visitor");
+        var card = form.TextField("Membership card");
+        form.Require(() => !existing.Any(x => SameCode(x.NumberOfMembershipCard, card.Text)));
+        var person = form.PersonFields();
+        var year = form.IntegerField("Membership year", 1, 9999, DateTime.Today.Year.ToString(CultureInfo.CurrentCulture));
+        var status = form.ChoiceField("Status", new[] { "Redovan", "VIP" });
+        status.SelectedIndex = 0;
+
+        return form.Complete(() => new Visitor
+        {
+            NumberOfMembershipCard = card.Text.Trim(),
+            Name = person.Name.Text.Trim(),
+            Surname = person.Surname.Text.Trim(),
+            DateOfBirth = DateOnly.ParseExact(person.Birth.Text.Trim(), BirthDateFormats, CultureInfo.InvariantCulture),
+            TelephoneNumber = person.Phone.Text.Trim(),
+            Email = person.Email.Text.Trim(),
+            Address = ReadAddress(person),
+            CurrentYearOfMembership = int.Parse(year.Text, CultureInfo.CurrentCulture),
+            Status = status.SelectedIndex == 0 ? Status.P : Status.B
+        });
+    }
+
+    public static AddEntityWindow ForAuthor(IReadOnlyList<Author> existing)
+    {
+        var form = new AddEntityWindow("Add author");
+        var person = form.PersonFields();
+        var card = form.TextField("Identity card");
+        form.Require(() => !existing.Any(x => SameCode(x.IdentityCardNumber, card.Text)));
+        var experience = form.IntegerField("Years of experience", 0);
+
+        return form.Complete(() => new Author
+        {
+            Name = person.Name.Text.Trim(),
+            Surname = person.Surname.Text.Trim(),
+            DateOfBirth = DateOnly.ParseExact(person.Birth.Text.Trim(), BirthDateFormats, CultureInfo.InvariantCulture),
+            TelephoneNumber = person.Phone.Text.Trim(),
+            Email = person.Email.Text.Trim(),
+            Address = ReadAddress(person),
+            IdentityCardNumber = card.Text.Trim(),
+            YearsOfExperience = int.Parse(experience.Text, CultureInfo.CurrentCulture)
+        });
+    }
+
+    public static AddEntityWindow ForBook(IReadOnlyList<Book> existing,
+        IReadOnlyList<Author> authors, IReadOnlyList<Publisher> publishers)
+    {
+        var form = new AddEntityWindow("Add book");
+        var isbn = form.TextField("ISBN");
+        form.Require(() => !existing.Any(x => SameCode(x.Isbn, isbn.Text)));
+        var title = form.TextField("Title");
+        var genre = form.TextField("Genre");
+        var year = form.IntegerField("Publication year", 1, 9999);
+        var price = form.TextField("Price");
+        form.Require(() => TryPrice(price.Text, out _));
+        var pages = form.IntegerField("Page count", 1);
+
+        var publisher = form.ChoiceField("Publisher",
+            publishers.Select(x => new Choice<Publisher>(x.NameOfThePublisher, x)).ToArray());
+        var authorList = new ListBox
+        {
+            ItemsSource = authors.Select(x => new Choice<Author>(
+                $"{x.Name} {x.Surname} ({x.IdentityCardNumber})", x)).ToArray(),
+            SelectionMode = SelectionMode.Multiple,
+            MinHeight = 70,
+            MaxHeight = 105
+        };
+        form.AddField("Authors (select one or more)", authorList);
+        form.Require(() => authorList.SelectedItems.Count > 0);
+
+        return form.Complete(() =>
+        {
+            TryPrice(price.Text, out decimal value);
+            return new Book
+            {
+                Isbn = isbn.Text.Trim(),
+                Title = title.Text.Trim(),
+                Genre = genre.Text.Trim(),
+                PublicationYear = int.Parse(year.Text, CultureInfo.CurrentCulture),
+                Price = value,
+                PageCount = int.Parse(pages.Text, CultureInfo.CurrentCulture),
+                PublisherId = ((Choice<Publisher>)publisher.SelectedItem).Value.Id,
+                AuthorID = authorList.SelectedItems.Cast<Choice<Author>>().Select(x => x.Value.Id).ToList()
+            };
+        });
+    }
+
+    private PersonInputs PersonFields()
+    {
+        var name = TextField("First name");
+        var surname = TextField("Last name");
+        var birth = TextField("Date of birth (DD.MM.YYYY)");
+        Require(() =>
+            DateOnly.TryParseExact(birth.Text.Trim(), BirthDateFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateOnly date) &&
+            date <= DateOnly.FromDateTime(DateTime.Today));
+
+        var phone = TextField("Telephone");
+        Require(() => phone.Text.Any(char.IsDigit)
+            && phone.Text.All(c => char.IsDigit(c) || " +-()/.".Contains(c)));
+        var email = TextField("Email");
+        Require(() =>
+            MailAddress.TryCreate(email.Text.Trim(), out var address) && address.Address == email.Text.Trim());
+
+        return new PersonInputs(name, surname, birth, phone, email,
+            TextField("Street"), TextField("House number"), TextField("City"), TextField("Country"));
+    }
+
+    private static Address ReadAddress(PersonInputs input) => new()
+    {
+        Street = input.Street.Text.Trim(),
+        Number = input.Number.Text.Trim(),
+        City = input.City.Text.Trim(),
+        Country = input.Country.Text.Trim()
+    };
+
+    private TextBox TextField(string label, string initial = "")
+    {
+        var input = new TextBox { Text = initial };
+        AddField(label, input);
+        Require(() =>
+            !string.IsNullOrWhiteSpace(input.Text) && input.Text.IndexOfAny(new[] { '|', '\r', '\n' }) < 0);
+        return input;
+    }
+
+    private TextBox IntegerField(string label, int min, int max = int.MaxValue, string initial = "")
+    {
+        var input = TextField(label, initial);
+        Require(() =>
+            int.TryParse(input.Text, out int value) && value >= min && value <= max);
+        return input;
+    }
+
+    private ComboBox ChoiceField(string label, System.Collections.IEnumerable values)
+    {
+        var input = new ComboBox { ItemsSource = values };
+        AddField(label, input);
+        Require(() => input.SelectedItem is not null);
+        return input;
+    }
+
+    private void AddField(string label, Control input)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+        var fieldLabel = new Label { Content = label, Width = 175, Target = input };
+        DockPanel.SetDock(fieldLabel, Dock.Left);
+        row.Children.Add(fieldLabel);
+        row.Children.Add(input);
+        _fields.Children.Add(row);
+    }
+
+    private void Require(Func<bool> isValid) => _rules.Add(isValid);
+
+    private bool RefreshValidation()
+    {
+        _confirm.IsEnabled = _rules.All(isValid => isValid());
+        return _confirm.IsEnabled;
+    }
+
+    private AddEntityWindow Complete(Func<object> create)
+    {
+        AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((_, _) => RefreshValidation()), true);
+        AddHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler((_, _) => RefreshValidation()), true);
+        _confirm.Click += (_, _) =>
+        {
+            if (!RefreshValidation())
+                return;
+
+            Result = create();
+            DialogResult = true;
+        };
+        RefreshValidation();
+        return this;
+    }
+
+    private static bool TryPrice(string text, out decimal value) =>
+        decimal.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.CurrentCulture, out value) && value >= 0;
+
+    private static bool SameCode(string existing, string entered) =>
+        string.Equals(existing.Trim(), entered.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private sealed record PersonInputs(TextBox Name, TextBox Surname, TextBox Birth, TextBox Phone,
+        TextBox Email, TextBox Street, TextBox Number, TextBox City, TextBox Country);
+
+    private sealed record Choice<T>(string Label, T Value)
+    {
+        public override string ToString() => Label;
+    }
+}

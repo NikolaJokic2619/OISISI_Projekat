@@ -47,9 +47,12 @@
                 </Style>
             </Menu.Resources>
 
-            <MenuItem Header="File">
+            <MenuItem Header="_File">
 
-                <MenuItem Header="New">
+                <MenuItem Header="_New"
+                          Command="{x:Static local:MainWindow.AddEntityCommand}"
+                          CommandTarget="{Binding ElementName=BookFairWindow}"
+                          InputGestureText="Ctrl+N">
                     <MenuItem.Icon>
                         <Path Style="{StaticResource MenuIconStyle}"
                       Data="M 2,8 H 14 M 8,2 V 14"/>
