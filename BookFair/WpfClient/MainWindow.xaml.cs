@@ -129,21 +129,96 @@ namespace WpfClient
                         _visitorDao.GetAllVisitors(), visitor);
 
                     dialog.Owner = this;
-                    dialog.ShowDialog();
+                    if (dialog.ShowDialog() != true)
+                        return;
+
+                    if (dialog.Result is not Visitor updatedVisitor)
+                        return;
+
+                    updatedVisitor.Id = visitor.Id;
+                    updatedVisitor.AddressId = visitor.AddressId;
+                    updatedVisitor.AverageRating = visitor.AverageRating;
+
+                    updatedVisitor.ListOfBoughtBooks = visitor.ListOfBoughtBooks;
+                    updatedVisitor.WishList = visitor.WishList;
+                    updatedVisitor.WishListBookIds = visitor.WishListBookIds;
+
+                    updatedVisitor.Address.Id = visitor.AddressId;
+
+                    if (_addressDao.GetAddressById(visitor.AddressId) != null)
+                    {
+                        updatedVisitor.Address =
+                            _addressDao.UpdateAddress(updatedVisitor.Address);
+                    }
+                    else
+                    {
+                        updatedVisitor.Address =
+                            _addressDao.AddAddress(updatedVisitor.Address);
+
+                        updatedVisitor.AddressId = updatedVisitor.Address.Id;
+                    }
+
+                    _visitorDao.UpdateVisitor(updatedVisitor);
+
+                    grid.Items.Refresh();
                     break;
 
                 case Author author:
                     var authorDialog = AddEntityWindow.ForAuthor(_authorDao.GetAllAuthors(), author);
 
                     authorDialog.Owner = this;
-                    authorDialog.ShowDialog();
+                    if (authorDialog.ShowDialog() != true)
+                        return;
+
+                    if (authorDialog.Result is not Author updatedAuthor)
+                        return;
+
+                    updatedAuthor.Address.Id = author.AddressId;
+
+                    if (_addressDao.GetAddressById(author.AddressId) != null)
+                    {
+                        author.Address =
+                            _addressDao.UpdateAddress(updatedAuthor.Address);
+                    }
+                    else
+                    {
+                        author.Address =
+                            _addressDao.AddAddress(updatedAuthor.Address);
+
+                        author.AddressId = author.Address.Id;
+                    }
+
+                    author.Name = updatedAuthor.Name;
+                    author.Surname = updatedAuthor.Surname;
+                    author.DateOfBirth = updatedAuthor.DateOfBirth;
+                    author.TelephoneNumber = updatedAuthor.TelephoneNumber;
+                    author.Email = updatedAuthor.Email;
+                    author.IdentityCardNumber = updatedAuthor.IdentityCardNumber;
+                    author.YearsOfExperience = updatedAuthor.YearsOfExperience;
+
+                    _authorDao.Save();
+
+                    grid.Items.Refresh();
                     break;
 
                 case Book book:
                     var bookDialog = AddEntityWindow.ForBook(_bookDao.GetAllBooks(), _authorDao.GetAllAuthors(), _publisherDao.GetAllPublishers(), book);
 
                     bookDialog.Owner = this;
-                    bookDialog.ShowDialog();
+                    if (bookDialog.ShowDialog() != true)
+                        return;
+
+                    if (bookDialog.Result is not Book updatedBook)
+                        return;
+
+                    updatedBook.Id = book.Id;
+
+                    updatedBook.PurchasedBy = book.PurchasedBy;
+                    updatedBook.WishlistedBy = book.WishlistedBy;
+
+                    _bookDao.UpdateBook(updatedBook);
+
+                    grid.Items.Refresh();
                     break;
 
                 default:

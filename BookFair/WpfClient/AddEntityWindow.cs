@@ -22,7 +22,7 @@ internal sealed class AddEntityWindow : Window
 
     public object? Result { get; private set; }
 
-    private AddEntityWindow(string title)
+    private AddEntityWindow(string title, params string[] extraTabs)
     {
         Title = title;
         Width = 455;
@@ -42,19 +42,48 @@ internal sealed class AddEntityWindow : Window
         var content = new DockPanel();
         DockPanel.SetDock(footer, Dock.Bottom);
         content.Children.Add(footer);
-        content.Children.Add(new ScrollViewer
+        var scrollViewer = new ScrollViewer
         {
             MaxHeight = Math.Min(570, SystemParameters.WorkArea.Height * 0.62),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = _fields
-        });
+        };
+
+        if (extraTabs.Length > 0)
+        {
+            var tabs = new TabControl
+            {
+                MinHeight = 350
+            };
+
+            tabs.Items.Add(new TabItem
+            {
+                Header = "Information",
+                Content = scrollViewer
+            });
+
+            foreach (string tabName in extraTabs)
+            {
+                tabs.Items.Add(new TabItem
+                {
+                    Header = tabName,
+                    Content = new Grid()
+                });
+            }
+
+            tabs.SelectedIndex = 0;
+            content.Children.Add(tabs);
+        }
+        else
+        {
+            content.Children.Add(scrollViewer);
+        }
         Content = content;
     }
 
     public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing, Visitor? selected = null)
     {
-        var form = new AddEntityWindow(
-       selected == null ? "Add visitor" : "Edit visitor");
+        var form = new AddEntityWindow(selected == null ? "Add visitor" : "Edit visitor", selected == null ? Array.Empty<string>() : new[] { "Purchased", "Wishlist" });
 
         var card = form.TextField(
             "Membership card",
@@ -70,7 +99,7 @@ internal sealed class AddEntityWindow : Window
             "Membership year", 1, 9999,
             (selected?.CurrentYearOfMembership ??
              DateTime.Today.Year).ToString());
-
+        
         var status = form.ChoiceField(
             "Status", new[] { "Redovan", "VIP" });
 
@@ -120,8 +149,7 @@ internal sealed class AddEntityWindow : Window
     IReadOnlyList<Author> existing,
     Author? selected = null)
     {
-        var form = new AddEntityWindow(
-            selected == null ? "Add author" : "Edit author");
+        var form = new AddEntityWindow(selected == null ? "Add author" : "Edit author", selected == null ? Array.Empty<string>() : new[] { "Books" });
 
         var person = form.PersonFields();
 
