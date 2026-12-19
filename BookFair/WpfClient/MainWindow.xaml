@@ -13,8 +13,8 @@
     <Window.InputBindings>
         <KeyBinding Key="N" Modifiers="Control"
             Command="{x:Static local:MainWindow.AddEntityCommand}"
-            CommandTarget="{Binding ElementName=BookFairWindow}"
-            CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent}"/>
+    CommandTarget="{Binding ElementName=BookFairWindow}"
+    CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent}"/>
 
         <KeyBinding Key="E" Modifiers="Control"
             Command="{x:Static local:MainWindow.EditEntityCommand}"
@@ -115,7 +115,7 @@
 
             <MenuItem Header="Edit">
 
-                <MenuItem Header="Edit">
+                <MenuItem Header="Edit" Click="Edit_Click">
                     <MenuItem.Icon>
                         <Path Style="{StaticResource MenuIconStyle}"
                       Data="M 2,14 L 3,10 L 11,2 L 14,5 L 6,13 Z M 9,4 L 12,7"/>
@@ -146,7 +146,6 @@
 
         <DockPanel Grid.Row="1" LastChildFill="False"
            Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-
             <DockPanel.Resources>
                 <Style TargetType="Path">
                     <Setter Property="Width" Value="16"/>
@@ -168,13 +167,12 @@
                     <Path Data="M 2,8 H 14 M 8,2 V 14"/>
                 </Button>
 
-                <Button Command="{x:Static local:MainWindow.EditEntityCommand}"
-                        CommandTarget="{Binding ElementName=BookFairWindow}"
-                        CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent.SelectedItem}"
+                <Button Click="Edit_Click"
                         ToolTip="Edit selected item (Ctrl+E)"
-                        ToolTipService.ShowOnDisabled="True"
                         AutomationProperties.Name="Edit">
-                    <Path Data="M 2,14 L 3,10 L 11,2 L 14,5 L 6,13 Z M 9,4 L 12,7"/>
+
+                    <Path Data="M 2,14 L 3,10 L 11,2 L 14,5 V 6 L 6,13 Z M 9,4 L 12,7"/>
+
                 </Button>
 
                 <Button Command="{x:Static local:MainWindow.DeleteEntityCommand}"

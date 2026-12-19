@@ -83,6 +83,14 @@ namespace WpfClient
             VisitorDataGrid.ItemsSource = _visitorDao.GetAllVisitors();
 
             CommandBindings.Add(new CommandBinding(AddEntityCommand, AddEntity_Executed));
+            CommandBindings.Add(new CommandBinding(EditEntityCommand, Edit_Click, EditEntity_CanExecute));
+
+            VisitorDataGrid.SelectionChanged += (_, _) => CommandManager.InvalidateRequerySuggested();
+
+            AuthorDataGrid.SelectionChanged += (_, _) => CommandManager.InvalidateRequerySuggested();
+
+            BookDataGrid.SelectionChanged += (_, _) => CommandManager.InvalidateRequerySuggested();
+
             MainTabControl.SelectionChanged += MainTabControl_SelectionChanged;
 
             _statusTimer.Tick += (_, _) => UpdateStatusClock();
@@ -92,6 +100,51 @@ namespace WpfClient
             _statusTimer.Start();
         }
 
+        private void EditEntity_CanExecute(object sender, CanExecuteRoutedEventArgs e)
+        {
+            e.CanExecute = MainTabControl?.SelectedContent is DataGrid grid && grid.SelectedItem != null;
+        }
+
+
+        private void Edit_Click(object sender, RoutedEventArgs e)
+        {
+            DataGrid grid = MainTabControl.SelectedIndex switch
+            {
+                0 => VisitorDataGrid,
+                1 => AuthorDataGrid,
+                2 => BookDataGrid,
+                _ => null
+            };
+
+            if (grid == null || grid.SelectedItem == null)
+            {
+                MessageBox.Show("Select a row first.");
+                return;
+            }
+
+            switch (grid.SelectedItem)
+            {
+                case Visitor visitor:
+                    var dialog = AddEntityWindow.ForVisitor(
+                        _visitorDao.GetAllVisitors(), visitor);
+
+                    dialog.Owner = this;
+                    dialog.ShowDialog();
+                    break;
+
+                case Author author:
+                    MessageBox.Show(author.Name);
+                    break;
+
+                case Book book:
+                    MessageBox.Show(book.Title);
+                    break;
+
+                default:
+                    MessageBox.Show("Unknown entity type.");
+                    break;
+            }
+        }
 
         private void AddEntity_Executed(object sender, ExecutedRoutedEventArgs e)
         {

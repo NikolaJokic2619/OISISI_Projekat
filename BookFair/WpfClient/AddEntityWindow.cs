@@ -51,27 +51,68 @@ internal sealed class AddEntityWindow : Window
         Content = content;
     }
 
-    public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing)
+    public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing, Visitor? selected = null)
     {
-        var form = new AddEntityWindow("Add visitor");
-        var card = form.TextField("Membership card");
-        form.Require(() => !existing.Any(x => SameCode(x.NumberOfMembershipCard, card.Text)));
+        var form = new AddEntityWindow(
+       selected == null ? "Add visitor" : "Edit visitor");
+
+        var card = form.TextField(
+            "Membership card",
+            selected?.NumberOfMembershipCard ?? "");
+
+        form.Require(() => !existing.Any(x =>
+            (selected == null || x.Id != selected.Id) &&
+            SameCode(x.NumberOfMembershipCard, card.Text)));
+
         var person = form.PersonFields();
-        var year = form.IntegerField("Membership year", 1, 9999, DateTime.Today.Year.ToString(CultureInfo.CurrentCulture));
-        var status = form.ChoiceField("Status", new[] { "Redovan", "VIP" });
-        status.SelectedIndex = 0;
+
+        var year = form.IntegerField(
+            "Membership year", 1, 9999,
+            (selected?.CurrentYearOfMembership ??
+             DateTime.Today.Year).ToString());
+
+        var status = form.ChoiceField(
+            "Status", new[] { "Redovan", "VIP" });
+
+        status.SelectedIndex = selected?.Status == Status.B ? 1 : 0;
+
+        if (selected != null)
+        {
+            person.Name.Text = selected.Name;
+            person.Surname.Text = selected.Surname;
+
+            person.Birth.Text =
+                selected.DateOfBirth.ToString("dd.MM.yyyy");
+
+            person.Phone.Text = selected.TelephoneNumber;
+            person.Email.Text = selected.Email;
+
+            person.Street.Text = selected.Address?.Street ?? "";
+            person.Number.Text = selected.Address?.Number ?? "";
+            person.City.Text = selected.Address?.City ?? "";
+            person.Country.Text = selected.Address?.Country ?? "";
+        }
 
         return form.Complete(() => new Visitor
         {
             NumberOfMembershipCard = card.Text.Trim(),
             Name = person.Name.Text.Trim(),
             Surname = person.Surname.Text.Trim(),
-            DateOfBirth = DateOnly.ParseExact(person.Birth.Text.Trim(), BirthDateFormats, CultureInfo.InvariantCulture),
+
+            DateOfBirth = DateOnly.ParseExact(
+                person.Birth.Text.Trim(),
+                BirthDateFormats,
+                CultureInfo.InvariantCulture),
+
             TelephoneNumber = person.Phone.Text.Trim(),
             Email = person.Email.Text.Trim(),
             Address = ReadAddress(person),
-            CurrentYearOfMembership = int.Parse(year.Text, CultureInfo.CurrentCulture),
-            Status = status.SelectedIndex == 0 ? Status.P : Status.B
+
+            CurrentYearOfMembership = int.Parse(year.Text),
+
+            Status = status.SelectedIndex == 0
+                ? Status.P
+                : Status.B
         });
     }
 
