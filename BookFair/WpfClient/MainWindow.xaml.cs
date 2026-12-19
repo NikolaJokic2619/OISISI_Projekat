@@ -140,7 +140,10 @@ namespace WpfClient
                     break;
 
                 case Book book:
-                    MessageBox.Show(book.Title);
+                    var bookDialog = AddEntityWindow.ForBook(_bookDao.GetAllBooks(), _authorDao.GetAllAuthors(), _publisherDao.GetAllPublishers(), book);
+
+                    bookDialog.Owner = this;
+                    bookDialog.ShowDialog();
                     break;
 
                 default:

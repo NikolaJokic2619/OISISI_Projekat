@@ -167,45 +167,92 @@ internal sealed class AddEntityWindow : Window
         });
     }
 
-    public static AddEntityWindow ForBook(IReadOnlyList<Book> existing,
-        IReadOnlyList<Author> authors, IReadOnlyList<Publisher> publishers)
+    public static AddEntityWindow ForBook(
+    IReadOnlyList<Book> existing,
+    IReadOnlyList<Author> authors,
+    IReadOnlyList<Publisher> publishers,
+    Book? selected = null)
     {
-        var form = new AddEntityWindow("Add book");
-        var isbn = form.TextField("ISBN");
-        form.Require(() => !existing.Any(x => SameCode(x.Isbn, isbn.Text)));
-        var title = form.TextField("Title");
-        var genre = form.TextField("Genre");
-        var year = form.IntegerField("Publication year", 1, 9999);
-        var price = form.TextField("Price");
-        form.Require(() => TryPrice(price.Text, out _));
-        var pages = form.IntegerField("Page count", 1);
+        var form = new AddEntityWindow(
+            selected == null ? "Add book" : "Edit book");
 
-        var publisher = form.ChoiceField("Publisher",
-            publishers.Select(x => new Choice<Publisher>(x.NameOfThePublisher, x)).ToArray());
+        var isbn = form.TextField("ISBN", selected?.Isbn ?? "");
+
+        form.Require(() => !existing.Any(x =>
+            (selected == null || x.Id != selected.Id) &&
+            SameCode(x.Isbn, isbn.Text)));
+
+        var title = form.TextField("Title", selected?.Title ?? "");
+        var genre = form.TextField("Genre", selected?.Genre ?? "");
+
+        var year = form.IntegerField(
+            "Publication year", 1, 9999,
+            selected?.PublicationYear.ToString() ?? "");
+
+        var price = form.TextField(
+            "Price", selected?.Price.ToString() ?? "");
+
+        form.Require(() => TryPrice(price.Text, out _));
+
+        var pages = form.IntegerField(
+            "Page count", 1,
+            initial: selected?.PageCount.ToString() ?? "");
+
+        var publisher = form.ChoiceField(
+            "Publisher",
+            publishers.Select(x =>
+                new Choice<Publisher>(x.NameOfThePublisher, x)).ToArray());
+
         var authorList = new ListBox
         {
-            ItemsSource = authors.Select(x => new Choice<Author>(
-                $"{x.Name} {x.Surname} ({x.IdentityCardNumber})", x)).ToArray(),
+            ItemsSource = authors.Select(x =>
+                new Choice<Author>(
+                    $"{x.Name} {x.Surname} ({x.IdentityCardNumber})",
+                    x)).ToArray(),
+
             SelectionMode = SelectionMode.Multiple,
             MinHeight = 70,
             MaxHeight = 105
         };
+
         form.AddField("Authors (select one or more)", authorList);
         form.Require(() => authorList.SelectedItems.Count > 0);
+
+        if (selected != null)
+        {
+            publisher.SelectedItem = publisher.Items
+                .Cast<Choice<Publisher>>()
+                .FirstOrDefault(x => x.Value.Id == selected.PublisherId);
+
+            foreach (Choice<Author> author in authorList.Items)
+            {
+                if (selected.AuthorID?.Contains(author.Value.Id) == true)
+                {
+                    authorList.SelectedItems.Add(author);
+                }
+            }
+        }
 
         return form.Complete(() =>
         {
             TryPrice(price.Text, out decimal value);
+
             return new Book
             {
                 Isbn = isbn.Text.Trim(),
                 Title = title.Text.Trim(),
                 Genre = genre.Text.Trim(),
-                PublicationYear = int.Parse(year.Text, CultureInfo.CurrentCulture),
+                PublicationYear = int.Parse(year.Text),
                 Price = value,
-                PageCount = int.Parse(pages.Text, CultureInfo.CurrentCulture),
-                PublisherId = ((Choice<Publisher>)publisher.SelectedItem).Value.Id,
-                AuthorID = authorList.SelectedItems.Cast<Choice<Author>>().Select(x => x.Value.Id).ToList()
+                PageCount = int.Parse(pages.Text),
+
+                PublisherId =
+                    ((Choice<Publisher>)publisher.SelectedItem).Value.Id,
+
+                AuthorID = authorList.SelectedItems
+                    .Cast<Choice<Author>>()
+                    .Select(x => x.Value.Id)
+                    .ToList()
             };
         });
     }
