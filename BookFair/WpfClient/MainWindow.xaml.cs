@@ -117,7 +117,7 @@ namespace WpfClient
             }
 
             var result = MessageBox.Show(
-                "Are you sure you want to delete the selected record?",
+                "Delete the selected record and its associated purchases and wishlist entries, where applicable?",
                 "Delete record",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
@@ -129,13 +129,72 @@ namespace WpfClient
             {
                 case Visitor visitor:
 
-                    if (visitor.ListOfBoughtBooks.Count > 0)
+                    var visitorPurchases = _shoppingDao.GetAllShopings()
+                        .Where(x => x.VisitorId == visitor.Id)
+                        .ToList();
+
+                    foreach (var purchase in visitorPurchases)
                     {
-                        MessageBox.Show("Visitor has registered purchases.");
-                        return;
+                        _shoppingDao.RemoveShoping(purchase.Id);
                     }
 
                     _visitorDao.RemoveVisitor(visitor.Id);
+                    break;
+
+                case Author author:
+
+                    if (_publisherDao.GetAllPublishers()
+                        .Any(x => x.ChiefAuthorId == author.Id))
+                    {
+                        MessageBox.Show("Author is a chief publisher.");
+                        return;
+                    }
+
+                    var authorBooks = _bookDao.GetAllBooks()
+                        .Where(x => x.AuthorID.Contains(author.Id))
+                        .ToList();
+
+                    if (authorBooks.Any(x =>
+                        x.AuthorID.Distinct().Count() == 1))
+                    {
+                        MessageBox.Show("Author is the only author of a book.");
+                        return;
+                    }
+
+                    foreach (Book relatedBook in authorBooks)
+                    {
+                        relatedBook.AuthorID.RemoveAll(
+                            id => id == author.Id);
+
+                        _bookDao.UpdateBook(relatedBook);
+                    }
+
+                    _authorDao.RemoveAuthor(author.Id);
+                    break;
+
+                case Book book:
+
+                    var bookPurchases = _shoppingDao.GetAllShopings()
+                        .Where(x => x.BookId == book.Id)
+                        .ToList();
+
+                    foreach (var purchase in bookPurchases)
+                    {
+                        _shoppingDao.RemoveShoping(purchase.Id);
+                    }
+
+                    foreach (Visitor v in _visitorDao.GetAllVisitors())
+                    {
+                        v.WishListBookIds = v.WishListBookIds
+                            .Where(id => id != book.Id)
+                            .ToList();
+
+                        v.WishList.Remove(book);
+                    }
+
+                    _visitorDao.Save();
+                    _bookDao.RemoveBook(book.Id);
+
                     break;
             }
 
