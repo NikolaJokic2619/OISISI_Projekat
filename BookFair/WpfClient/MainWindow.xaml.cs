@@ -100,6 +100,48 @@ namespace WpfClient
             _statusTimer.Start();
         }
 
+        private void Delete_Click(object sender, RoutedEventArgs e)
+        {
+            DataGrid grid = MainTabControl.SelectedIndex switch
+            {
+                0 => VisitorDataGrid,
+                1 => AuthorDataGrid,
+                2 => BookDataGrid,
+                _ => null
+            };
+
+            if (grid == null || grid.SelectedItem == null)
+            {
+                MessageBox.Show("Select a row first.");
+                return;
+            }
+
+            var result = MessageBox.Show(
+                "Are you sure you want to delete the selected record?",
+                "Delete record",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            switch (grid.SelectedItem)
+            {
+                case Visitor visitor:
+
+                    if (visitor.ListOfBoughtBooks.Count > 0)
+                    {
+                        MessageBox.Show("Visitor has registered purchases.");
+                        return;
+                    }
+
+                    _visitorDao.RemoveVisitor(visitor.Id);
+                    break;
+            }
+
+            grid.Items.Refresh();
+        }
+
         private void EditEntity_CanExecute(object sender, CanExecuteRoutedEventArgs e)
         {
             e.CanExecute = MainTabControl?.SelectedContent is DataGrid grid && grid.SelectedItem != null;

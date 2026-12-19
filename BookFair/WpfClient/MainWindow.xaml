@@ -122,7 +122,7 @@
                     </MenuItem.Icon>
                 </MenuItem>
 
-                <MenuItem Header="Delete">
+                <MenuItem Header="Delete" Click="Delete_Click">
                     <MenuItem.Icon>
                         <Path Style="{StaticResource MenuIconStyle}"
                       Data="M 3,4 H 13 M 6,4 V 2 H 10 V 4 M 4,4 L 5,14 H 11 L 12,4 M 7,6 V 12 M 9,6 V 12"/>
@@ -175,13 +175,12 @@
 
                 </Button>
 
-                <Button Command="{x:Static local:MainWindow.DeleteEntityCommand}"
-                        CommandTarget="{Binding ElementName=BookFairWindow}"
-                        CommandParameter="{Binding ElementName=MainTabControl, Path=SelectedContent.SelectedItem}"
-                        ToolTip="Delete selected item (Ctrl+D)"
-                        ToolTipService.ShowOnDisabled="True"
+                <Button Click="Delete_Click" 
+                        ToolTip="Delete selected item" 
                         AutomationProperties.Name="Delete">
+
                     <Path Data="M 3,4 H 13 M 6,4 V 2 H 10 V 4 M 4,4 L 5,14 H 11 L 12,4 M 7,6 V 12 M 9,6 V 12"/>
+
                 </Button>
             </ToolBar>
 
