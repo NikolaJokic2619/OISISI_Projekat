@@ -22,6 +22,32 @@ internal sealed class AddEntityWindow : Window
 
     public object? Result { get; private set; }
 
+    public static AddEntityWindow ForPublisher(IReadOnlyList<Publisher> existing, IReadOnlyList<Author> authors)
+    {
+        var form = new AddEntityWindow("Add publisher");
+
+        var code = form.TextField("Publisher code");
+        var name = form.TextField("Publisher name");
+
+        form.Require(() => !existing.Any(x =>
+            SameCode(x.Password, code.Text)));
+
+        var chief = form.ChoiceField(
+            "Chief author",
+            authors.Where(x => x.YearsOfExperience >= 5)
+                .Select(x => new Choice<Author>(
+                    $"{x.Name} {x.Surname}", x))
+                .ToArray());
+
+        return form.Complete(() => new Publisher
+        {
+            Password = code.Text.Trim(),
+            NameOfThePublisher = name.Text.Trim(),
+            ChiefAuthorId =
+                ((Choice<Author>)chief.SelectedItem).Value.Id
+        });
+    }
+
     private AddEntityWindow(string title, params string[] extraTabs)
     {
         Title = title;

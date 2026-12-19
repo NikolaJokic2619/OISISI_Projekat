@@ -15,15 +15,33 @@
         </Grid.RowDefinitions>
 
         <ToolBar Grid.Row="0">
-            <Button Content="Add"/>
+            <Button Content="Add" Click="Add_Click"/>
             <Button Content="Change"/>
             <Button Content="Delete"/>
         </ToolBar>
 
         <DataGrid Grid.Row="1"
-                  x:Name="PublisherDataGrid"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"/>
+          x:Name="PublisherDataGrid"
+          AutoGenerateColumns="False"
+          IsReadOnly="True">
+
+            <DataGrid.Columns>
+
+                <DataGridTextColumn Header="Code"
+                            Binding="{Binding Password}"/>
+
+                <DataGridTextColumn Header="Publisher name"
+                            Binding="{Binding NameOfThePublisher}"/>
+
+                <DataGridTextColumn Header="Chief name"
+                            Binding="{Binding ChiefPublisher.Name}"/>
+
+                <DataGridTextColumn Header="Chief surname"
+                            Binding="{Binding ChiefPublisher.Surname}"/>
+
+            </DataGrid.Columns>
+
+        </DataGrid>
 
         <Button Grid.Row="2"
                 Content="Close"

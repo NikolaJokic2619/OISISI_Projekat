@@ -84,6 +84,7 @@ namespace WpfClient
 
             CommandBindings.Add(new CommandBinding(AddEntityCommand, AddEntity_Executed));
             CommandBindings.Add(new CommandBinding(EditEntityCommand, Edit_Click, EditEntity_CanExecute));
+            CommandBindings.Add(new CommandBinding(DeleteEntityCommand, Delete_Click, EditEntity_CanExecute));
 
             VisitorDataGrid.SelectionChanged += (_, _) => CommandManager.InvalidateRequerySuggested();
 
@@ -203,7 +204,13 @@ namespace WpfClient
 
         private void EditEntity_CanExecute(object sender, CanExecuteRoutedEventArgs e)
         {
-            e.CanExecute = MainTabControl?.SelectedContent is DataGrid grid && grid.SelectedItem != null;
+            e.CanExecute = MainTabControl.SelectedIndex switch
+            {
+                0 => VisitorDataGrid.SelectedItem != null,
+                1 => AuthorDataGrid.SelectedItem != null,
+                2 => BookDataGrid.SelectedItem != null,
+                _ => false
+            };
         }
 
 
@@ -564,7 +571,7 @@ namespace WpfClient
         }
         private void OpenPublishers_Click(object sender, RoutedEventArgs e)
         {
-            PublisherWindow publisherWindow = new PublisherWindow();
+            PublisherWindow publisherWindow = new PublisherWindow(_publisherDao, _authorDao);
 
             publisherWindow.Owner = this;
 
