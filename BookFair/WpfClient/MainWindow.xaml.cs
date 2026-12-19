@@ -133,7 +133,10 @@ namespace WpfClient
                     break;
 
                 case Author author:
-                    MessageBox.Show(author.Name);
+                    var authorDialog = AddEntityWindow.ForAuthor(_authorDao.GetAllAuthors(), author);
+
+                    authorDialog.Owner = this;
+                    authorDialog.ShowDialog();
                     break;
 
                 case Book book:

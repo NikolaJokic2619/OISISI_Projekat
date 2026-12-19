@@ -116,24 +116,54 @@ internal sealed class AddEntityWindow : Window
         });
     }
 
-    public static AddEntityWindow ForAuthor(IReadOnlyList<Author> existing)
+    public static AddEntityWindow ForAuthor(
+    IReadOnlyList<Author> existing,
+    Author? selected = null)
     {
-        var form = new AddEntityWindow("Add author");
+        var form = new AddEntityWindow(
+            selected == null ? "Add author" : "Edit author");
+
         var person = form.PersonFields();
-        var card = form.TextField("Identity card");
-        form.Require(() => !existing.Any(x => SameCode(x.IdentityCardNumber, card.Text)));
-        var experience = form.IntegerField("Years of experience", 0);
+
+        var card = form.TextField(
+            "Identity card",
+            selected?.IdentityCardNumber ?? "");
+
+        form.Require(() => !existing.Any(x =>
+            (selected == null || x.Id != selected.Id) &&
+            SameCode(x.IdentityCardNumber, card.Text)));
+
+        var experience = form.IntegerField(
+            "Years of experience", 0,
+            initial: selected?.YearsOfExperience.ToString() ?? "");
+
+        if (selected != null)
+        {
+            person.Name.Text = selected.Name;
+            person.Surname.Text = selected.Surname;
+            person.Birth.Text = selected.DateOfBirth.ToString("dd.MM.yyyy");
+            person.Phone.Text = selected.TelephoneNumber;
+            person.Email.Text = selected.Email;
+            person.Street.Text = selected.Address?.Street ?? "";
+            person.Number.Text = selected.Address?.Number ?? "";
+            person.City.Text = selected.Address?.City ?? "";
+            person.Country.Text = selected.Address?.Country ?? "";
+        }
 
         return form.Complete(() => new Author
         {
             Name = person.Name.Text.Trim(),
             Surname = person.Surname.Text.Trim(),
-            DateOfBirth = DateOnly.ParseExact(person.Birth.Text.Trim(), BirthDateFormats, CultureInfo.InvariantCulture),
+            DateOfBirth = DateOnly.ParseExact(
+                person.Birth.Text.Trim(),
+                BirthDateFormats,
+                CultureInfo.InvariantCulture),
+
             TelephoneNumber = person.Phone.Text.Trim(),
             Email = person.Email.Text.Trim(),
             Address = ReadAddress(person),
             IdentityCardNumber = card.Text.Trim(),
-            YearsOfExperience = int.Parse(experience.Text, CultureInfo.CurrentCulture)
+            YearsOfExperience = int.Parse(experience.Text)
         });
     }
 
