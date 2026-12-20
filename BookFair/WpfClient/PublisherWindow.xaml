@@ -16,14 +16,15 @@
 
         <ToolBar Grid.Row="0">
             <Button Content="Add" Click="Add_Click"/>
-            <Button Content="Change"/>
-            <Button Content="Delete"/>
+            <Button Content="Change" Click="Change_Click"/>
+            <Button Content="Delete" Click="Delete_Click"/>
         </ToolBar>
 
         <DataGrid Grid.Row="1"
           x:Name="PublisherDataGrid"
           AutoGenerateColumns="False"
-          IsReadOnly="True">
+          IsReadOnly="True"
+          SelectionMode="Single">
 
             <DataGrid.Columns>
 

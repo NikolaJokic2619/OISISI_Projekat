@@ -571,11 +571,14 @@ namespace WpfClient
         }
         private void OpenPublishers_Click(object sender, RoutedEventArgs e)
         {
-            PublisherWindow publisherWindow = new PublisherWindow(_publisherDao, _authorDao);
+            PublisherWindow publisherWindow =
+                new PublisherWindow(_publisherDao, _authorDao, _bookDao);
 
             publisherWindow.Owner = this;
 
             publisherWindow.ShowDialog();
+
+            BookDataGrid.Items.Refresh();
         }
         private void Save_Click(object sender, RoutedEventArgs e)
         {

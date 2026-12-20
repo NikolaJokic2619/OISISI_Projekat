@@ -22,14 +22,16 @@ internal sealed class AddEntityWindow : Window
 
     public object? Result { get; private set; }
 
-    public static AddEntityWindow ForPublisher(IReadOnlyList<Publisher> existing, IReadOnlyList<Author> authors)
+    public static AddEntityWindow ForPublisher(IReadOnlyList<Publisher> existing, IReadOnlyList<Author> authors, Publisher? selected = null)
     {
-        var form = new AddEntityWindow("Add publisher");
+        var form = new AddEntityWindow(
+            selected == null ? "Add publisher" : "Edit publisher");
 
-        var code = form.TextField("Publisher code");
-        var name = form.TextField("Publisher name");
+        var code = form.TextField("Publisher code", selected?.Password ?? "");
+        var name = form.TextField("Publisher name", selected?.NameOfThePublisher ?? "");
 
         form.Require(() => !existing.Any(x =>
+            (selected == null || x.Id != selected.Id) &&
             SameCode(x.Password, code.Text)));
 
         var chief = form.ChoiceField(
@@ -39,8 +41,16 @@ internal sealed class AddEntityWindow : Window
                     $"{x.Name} {x.Surname}", x))
                 .ToArray());
 
+        if (selected != null)
+        {
+            chief.SelectedItem = chief.Items
+                .Cast<Choice<Author>>()
+                .FirstOrDefault(x => x.Value.Id == selected.ChiefAuthorId);
+        }
+
         return form.Complete(() => new Publisher
         {
+            Id = selected?.Id ?? 0,
             Password = code.Text.Trim(),
             NameOfThePublisher = name.Text.Trim(),
             ChiefAuthorId =
