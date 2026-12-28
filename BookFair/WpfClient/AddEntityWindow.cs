@@ -8,6 +8,7 @@ using System.Linq;
 using System.Net.Mail;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Controls.Primitives;
 using Core.Models;
 
@@ -18,6 +19,8 @@ internal sealed class AddEntityWindow : Window
     private readonly StackPanel _fields = new() { Margin = new Thickness(18, 12, 18, 12) };
     private readonly Button _confirm = new() { Content = "Confirm", IsDefault = true, MinWidth = 85, Margin = new Thickness(8, 0, 0, 0) };
     private readonly List<Func<bool>> _rules = new();
+
+    private readonly Dictionary<string, TabItem> _extraTabs = new();
     private static readonly string[] BirthDateFormats = { "d'.'M'.'yyyy", "d'.'M'.'yyyy'.'", "d'/'M'/'yyyy" };
 
     public object? Result { get; private set; }
@@ -100,11 +103,14 @@ internal sealed class AddEntityWindow : Window
 
             foreach (string tabName in extraTabs)
             {
-                tabs.Items.Add(new TabItem
+                var tab = new TabItem
                 {
                     Header = tabName,
                     Content = new Grid()
-                });
+                };
+
+                _extraTabs[tabName] = tab;
+                tabs.Items.Add(tab);
             }
 
             tabs.SelectedIndex = 0;
@@ -117,9 +123,132 @@ internal sealed class AddEntityWindow : Window
         Content = content;
     }
 
+    private Grid CreatePurchasedTab(Visitor visitor)
+    {
+        var grid = new Grid
+        {
+            Margin = new Thickness(10)
+        };
+
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        // Dugme za poništavanje kupovine
+        var cancelPurchaseButton = new Button
+        {
+            Content = "Cancel purchase",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 0, 0, 10),
+            Padding = new Thickness(10, 5, 10, 5),
+            IsEnabled = false
+        };
+
+        Grid.SetRow(cancelPurchaseButton, 0);
+        grid.Children.Add(cancelPurchaseButton);
+
+        // Tabela kupljenih knjiga
+        var purchasedGrid = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            CanUserDeleteRows = false,
+            SelectionMode = DataGridSelectionMode.Single,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            ItemsSource = visitor.ListOfBoughtBooks,
+            MaxHeight = 350
+        };
+
+        purchasedGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "ISBN",
+            Binding = new Binding("Book.Isbn"),
+            Width = DataGridLength.Auto
+        });
+
+        purchasedGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Title",
+            Binding = new Binding("Book.Title"),
+            Width = new DataGridLength(1, DataGridLengthUnitType.Star)
+        });
+
+        purchasedGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Date",
+            Binding = new Binding("DateOfBuying")
+            {
+                StringFormat = "dd.MM.yyyy."
+            },
+            Width = DataGridLength.Auto
+        });
+
+        purchasedGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Rating",
+            Binding = new Binding("Rating"),
+            Width = DataGridLength.Auto
+        });
+
+        purchasedGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Price",
+            Binding = new Binding("Book.Price")
+            {
+                StringFormat = "0.00"
+            },
+            Width = DataGridLength.Auto
+        });
+
+        Grid.SetRow(purchasedGrid, 1);
+        grid.Children.Add(purchasedGrid);
+
+        // Statistika posetioca
+        var statistics = new StackPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 10, 0, 0)
+        };
+
+        double averageRating = visitor.ListOfBoughtBooks.Count == 0
+            ? 0
+            : visitor.ListOfBoughtBooks.Average(x => x.Rating);
+
+        decimal totalSpent = visitor.ListOfBoughtBooks
+            .Sum(x => x.Book.Price);
+
+        var averageText = new TextBlock
+        {
+            Text = $"Average rating: {averageRating:F2}",
+            Margin = new Thickness(0, 0, 0, 5)
+        };
+
+        var totalText = new TextBlock
+        {
+            Text = $"Total spent: {totalSpent:F2} RSD"
+        };
+
+        statistics.Children.Add(averageText);
+        statistics.Children.Add(totalText);
+
+        Grid.SetRow(statistics, 2);
+        grid.Children.Add(statistics);
+
+        return grid;
+    }
+    
+
     public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing, Visitor? selected = null)
     {
         var form = new AddEntityWindow(selected == null ? "Add visitor" : "Edit visitor", selected == null ? Array.Empty<string>() : new[] { "Purchased", "Wishlist" });
+
+        if (selected != null)
+        {
+            form.Width = 650;
+            form._extraTabs["Purchased"].Content =
+                form.CreatePurchasedTab(selected);
+        }
 
         var card = form.TextField(
             "Membership card",
