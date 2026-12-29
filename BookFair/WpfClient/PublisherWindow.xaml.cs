@@ -11,6 +11,7 @@ namespace WpfClient
         private readonly AuthorDAO _authorDao;
 
         private readonly BookDAO _bookDao;
+        private readonly GridPager _pager;
 
         public PublisherWindow(PublisherDAO publisherDao, AuthorDAO authorDao, BookDAO bookDao)
         {
@@ -20,8 +21,8 @@ namespace WpfClient
             _authorDao = authorDao;
             _bookDao = bookDao;
 
-            PublisherDataGrid.ItemsSource =
-                _publisherDao.GetAllPublishers();
+            _pager = new GridPager(PublisherDataGrid, () => _publisherDao.GetAllPublishers());
+            PagerHost.Content = _pager.Controls;
         }
 
         private void Add_Click(object sender, RoutedEventArgs e)
@@ -47,8 +48,7 @@ namespace WpfClient
             {
                 _publisherDao.AddPublisher(publisher);
 
-                PublisherDataGrid.Items.Refresh();
-                PublisherDataGrid.SelectedItem = publisher;
+                _pager.Refresh(publisher);
             }
         }
 
@@ -81,8 +81,7 @@ namespace WpfClient
             {
                 _publisherDao.UpdatePublisher(publisher);
 
-                PublisherDataGrid.Items.Refresh();
-                PublisherDataGrid.SelectedItem = selected;
+                _pager.Refresh(selected);
             }
         }
 
@@ -117,7 +116,7 @@ namespace WpfClient
                 _publisherDao.RemovePublisher(selected.Id);
 
                 PublisherDataGrid.SelectedItem = null;
-                PublisherDataGrid.Items.Refresh();
+                _pager.Refresh();
             }
         }
 

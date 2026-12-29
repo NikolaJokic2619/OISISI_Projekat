@@ -39,6 +39,7 @@ namespace WpfClient
         private readonly VisitorDAO _visitorDao;
         private readonly ShopingDAO _shoppingDao;
 
+        private readonly Dictionary<DataGrid, GridPager> _pagers = new();
         private readonly Dictionary<DataGrid, string> _appliedSearchQueries = new();
 
         private readonly DispatcherTimer _statusTimer = new()
@@ -78,9 +79,10 @@ namespace WpfClient
                 }
             }
 
-            BookDataGrid.ItemsSource = _bookDao.GetAllBooks();
-            AuthorDataGrid.ItemsSource = _authorDao.GetAllAuthors();
-            VisitorDataGrid.ItemsSource = _visitorDao.GetAllVisitors();
+            _pagers[BookDataGrid] = new GridPager(BookDataGrid, () => _bookDao.GetAllBooks());
+            _pagers[AuthorDataGrid] = new GridPager(AuthorDataGrid, () => _authorDao.GetAllAuthors());
+            _pagers[VisitorDataGrid] = new GridPager(VisitorDataGrid, () => _visitorDao.GetAllVisitors());
+            PagerHost.Content = _pagers[VisitorDataGrid].Controls;
 
             CommandBindings.Add(new CommandBinding(AddEntityCommand, AddEntity_Executed));
             CommandBindings.Add(new CommandBinding(EditEntityCommand, Edit_Click, EditEntity_CanExecute));
@@ -199,7 +201,9 @@ namespace WpfClient
                     break;
             }
 
-            CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
+            _pagers[grid].Refresh();
+            if (grid == BookDataGrid)
+                _pagers[VisitorDataGrid].Refresh();
         }
 
         private void EditEntity_CanExecute(object sender, CanExecuteRoutedEventArgs e)
@@ -230,7 +234,7 @@ namespace WpfClient
 
             _visitorDao.Save();
 
-            VisitorDataGrid.Items.Refresh();
+            _pagers[VisitorDataGrid].Refresh(visitor);
         }
 
         private void Edit_Click(object sender, RoutedEventArgs e)
@@ -276,7 +280,7 @@ namespace WpfClient
 
                         _visitorDao.Save();
 
-                        VisitorDataGrid.Items.Refresh();
+                        _pagers[VisitorDataGrid].Refresh(visitor);
                     };
 
                     dialog.Owner = this;
@@ -308,7 +312,7 @@ namespace WpfClient
 
                     _visitorDao.UpdateVisitor(updatedVisitor);
 
-                    CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
+                    _pagers[grid].Refresh(visitor);
                     break;
 
                 case Author author: 
@@ -346,7 +350,7 @@ namespace WpfClient
 
                     _authorDao.Save();
 
-                    CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
+                    _pagers[grid].Refresh(author);
                     break;
 
                 case Book book:
@@ -366,7 +370,7 @@ namespace WpfClient
 
                     _bookDao.UpdateBook(updatedBook);
 
-                    CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
+                    _pagers[grid].Refresh(book);
                     break;
 
                 default:
@@ -441,17 +445,13 @@ namespace WpfClient
                 return;
             }
 
-            CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
-
+            _pagers[grid].Refresh(added);
             if (!grid.Items.Contains(added))
             {
-                grid.Items.Filter = null;
                 _appliedSearchQueries.Remove(grid);
                 SearchTextBox.Clear();
+                _pagers[grid].Search(null, added);
             }
-
-            grid.SelectedItem = added;
-            grid.ScrollIntoView(added);
         }
 
         private void AddWithAddress(Address address, Action<int> savePerson, Action removeUnsavedPerson)
@@ -519,15 +519,15 @@ namespace WpfClient
 
             if (query.Length == 0)
             {
-                grid.Items.Filter = null;
+                _pagers[grid].Search(null);
                 _appliedSearchQueries.Remove(grid);
                 return;
             }
 
             if (grid == BookDataGrid)
             {
-                grid.Items.Filter = item => item is Book book &&
-                    (ContainsText(book.Title, query) || ContainsText(book.Isbn, query));
+                _pagers[grid].Search(item => item is Book book &&
+                    (ContainsText(book.Title, query) || ContainsText(book.Isbn, query)));
 
                 _appliedSearchQueries[grid] = query;
                 return;
@@ -542,7 +542,7 @@ namespace WpfClient
                 return;
             }
 
-            grid.Items.Filter = item => item switch
+            _pagers[grid].Search(item => item switch
             {
                 Author author => MatchesName(author.Surname, author.Name, terms),
 
@@ -554,7 +554,7 @@ namespace WpfClient
                 Visitor visitor => MatchesName(visitor.Surname, visitor.Name, terms),
 
                 _ => false
-            };
+            });
 
             _appliedSearchQueries[grid] = query;
         }
@@ -566,11 +566,13 @@ namespace WpfClient
                 return;
             }
 
-            SearchTextBox.Text =
-                MainTabControl.SelectedContent is DataGrid grid &&
-                _appliedSearchQueries.TryGetValue(grid, out string query)
+            if (MainTabControl.SelectedContent is DataGrid grid)
+            {
+                PagerHost.Content = _pagers[grid].Controls;
+                SearchTextBox.Text = _appliedSearchQueries.TryGetValue(grid, out string query)
                     ? query
                     : string.Empty;
+            }
         }
 
         private static bool MatchesName(string surname, string name, string[] terms)
@@ -619,7 +621,7 @@ namespace WpfClient
 
             publisherWindow.ShowDialog();
 
-            BookDataGrid.Items.Refresh();
+            _pagers[BookDataGrid].Refresh();
         }
         private void Save_Click(object sender, RoutedEventArgs e)
         {
