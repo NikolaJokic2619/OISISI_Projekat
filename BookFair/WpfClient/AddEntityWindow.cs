@@ -24,6 +24,10 @@ internal sealed class AddEntityWindow : Window
 
     public object? Result { get; private set; }
 
+    public IReadOnlyList<Book> AllBooks { get; set; } = Array.Empty<Book>();
+
+    public Action? WishlistChanged { get; set; }
+
     public static AddEntityWindow ForPublisher(IReadOnlyList<Publisher> existing, IReadOnlyList<Author> authors, Publisher? selected = null)
     {
         var form = new AddEntityWindow(
@@ -329,6 +333,99 @@ internal sealed class AddEntityWindow : Window
         return grid;
     }
 
+    private Book? ShowAddWishlistDialog(Visitor visitor, IReadOnlyList<Book> books)
+    {
+        var availableBooks = books.Where(book => !visitor.WishList.Any(b => b.Id == book.Id) && !visitor.ListOfBoughtBooks.Any(p => p.BookId == book.Id)).ToList();
+
+        if (availableBooks.Count == 0)
+        {
+            MessageBox.Show(this, "There are no available books.", "Add book");
+            return null;
+        }
+
+        var dialog = new Window
+        {
+            Title = "Add book",
+            Owner = this,
+            Width = 400,
+            Height = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false
+        };
+
+        var grid = new Grid
+        {
+            Margin = new Thickness(15)
+        };
+
+        grid.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(1, GridUnitType.Star)
+        });
+
+        grid.RowDefinitions.Add(new RowDefinition
+        {
+            Height = GridLength.Auto
+        });
+
+        var bookList = new ListBox
+        {
+            ItemsSource = availableBooks.Select(book => new Choice<Book>($"{book.Isbn} {book.Title}", book)).ToList(),
+            SelectionMode = SelectionMode.Single
+        };
+
+        Grid.SetRow(bookList, 0);
+        grid.Children.Add(bookList);
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 10, 0, 0)
+        };
+
+        var cancelButton = new Button
+        {
+            Content = "Cancel",
+            MinWidth = 80,
+            IsCancel = true,
+            Margin = new Thickness(0, 0, 10, 0)
+        };
+
+        var addButton = new Button
+        {
+            Content = "Add",
+            MinWidth = 80,
+            IsEnabled = false
+        };
+
+        bookList.SelectionChanged += (_, _) =>
+        {
+            addButton.IsEnabled = bookList.SelectedItem != null;
+        };
+
+        addButton.Click += (_, _) =>
+        {
+            dialog.DialogResult = true;
+        };
+
+        buttons.Children.Add(cancelButton);
+        buttons.Children.Add(addButton);
+
+        Grid.SetRow(buttons, 1);
+        grid.Children.Add(buttons);
+
+        dialog.Content = grid;
+
+        if (dialog.ShowDialog() == true && bookList.SelectedItem is Choice<Book> selected)
+        {
+            return selected.Value;
+        }
+
+        return null;
+    }
+
     private Grid CreateWishlistTab(Visitor visitor)
     {
         var grid = new Grid
@@ -450,6 +547,27 @@ internal sealed class AddEntityWindow : Window
         }
 
         grid.Loaded += (_, _) => RefreshWishlist();
+
+        addButton.Click += (_, _) =>
+        {
+            Book? selectedBook = ShowAddWishlistDialog(visitor, AllBooks);
+
+            if (selectedBook == null)
+                return;
+
+            if (!visitor.WishListBookIds.Contains(selectedBook.Id))
+                visitor.WishListBookIds.Add(selectedBook.Id);
+
+            if (!visitor.WishList.Any(b => b.Id == selectedBook.Id))
+                visitor.WishList.Add(selectedBook);
+
+            if (!selectedBook.WishlistedBy.Any(v => v.Id == visitor.Id))
+                selectedBook.WishlistedBy.Add(visitor);
+
+            WishlistChanged?.Invoke();
+
+            RefreshWishlist();
+        };
 
         wishlistGrid.SelectionChanged += (_, _) =>
         {
