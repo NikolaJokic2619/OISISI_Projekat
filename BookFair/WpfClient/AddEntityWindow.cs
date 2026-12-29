@@ -328,7 +328,142 @@ internal sealed class AddEntityWindow : Window
 
         return grid;
     }
-    
+
+    private Grid CreateWishlistTab(Visitor visitor)
+    {
+        var grid = new Grid
+        {
+            Margin = new Thickness(10)
+        };
+
+        grid.RowDefinitions.Add(new RowDefinition
+        {
+            Height = GridLength.Auto
+        });
+
+        grid.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(1, GridUnitType.Star)
+        });
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+
+        var addButton = new Button
+        {
+            Content = "Add",
+            MinWidth = 80,
+            Padding = new Thickness(10, 5, 10, 5),
+            Margin = new Thickness(0, 0, 10, 0)
+        };
+
+        var deleteButton = new Button
+        {
+            Content = "Delete",
+            MinWidth = 80,
+            Padding = new Thickness(10, 5, 10, 5),
+            Margin = new Thickness(0, 0, 10, 0),
+            IsEnabled = false
+        };
+
+        var purchaseButton = new Button
+        {
+            Content = "Purchase",
+            MinWidth = 80,
+            Padding = new Thickness(10, 5, 10, 5),
+            IsEnabled = false
+        };
+
+        buttons.Children.Add(addButton);
+        buttons.Children.Add(deleteButton);
+        buttons.Children.Add(purchaseButton);
+
+        Grid.SetRow(buttons, 0);
+        grid.Children.Add(buttons);
+
+        var wishlistGrid = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            CanUserDeleteRows = false,
+            SelectionMode = DataGridSelectionMode.Single,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            MaxHeight = 350
+        };
+
+        wishlistGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "ISBN",
+            Binding = new Binding("Isbn"),
+            Width = DataGridLength.Auto
+        });
+
+        wishlistGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Title",
+            Binding = new Binding("Title"),
+            Width = new DataGridLength(1, DataGridLengthUnitType.Star)
+        });
+
+        wishlistGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Author",
+            Binding = new Binding("Authors"),
+            Width = new DataGridLength(1, DataGridLengthUnitType.Star)
+        });
+
+        wishlistGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Publisher",
+            Binding = new Binding("Publisher"),
+            Width = DataGridLength.Auto
+        });
+
+        wishlistGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Price",
+            Binding = new Binding("Price")
+            {
+                StringFormat = "0.00"
+            },
+            Width = DataGridLength.Auto
+        });
+
+        void RefreshWishlist()
+        {
+            wishlistGrid.ItemsSource = visitor.WishList
+                .Select(book => new
+                {
+                    Book = book,
+                    Isbn = book.Isbn,
+                    Title = book.Title,
+                    Authors = string.Join(", ",
+                        book.Authors.Select(a => $"{a.Name} {a.Surname}")),
+                    Publisher = book.Publisher?.NameOfThePublisher ?? "",
+                    Price = book.Price
+                })
+                .ToList();
+        }
+
+        grid.Loaded += (_, _) => RefreshWishlist();
+
+        wishlistGrid.SelectionChanged += (_, _) =>
+        {
+            bool selected = wishlistGrid.SelectedItem != null;
+
+            deleteButton.IsEnabled = selected;
+            purchaseButton.IsEnabled = selected;
+        };
+
+        Grid.SetRow(wishlistGrid, 1);
+        grid.Children.Add(wishlistGrid);
+
+        return grid;
+    }
 
     public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing, Visitor? selected = null, Action<Shoping>? cancelPurchase = null)
     {
@@ -338,6 +473,7 @@ internal sealed class AddEntityWindow : Window
         {
             form.Width = 650;
             form._extraTabs["Purchased"].Content = form.CreatePurchasedTab(selected, cancelPurchase);
+            form._extraTabs["Wishlist"].Content = form.CreateWishlistTab(selected);
         }
 
         var card = form.TextField(
@@ -400,9 +536,7 @@ internal sealed class AddEntityWindow : Window
         });
     }
 
-    public static AddEntityWindow ForAuthor(
-    IReadOnlyList<Author> existing,
-    Author? selected = null)
+    public static AddEntityWindow ForAuthor(IReadOnlyList<Author> existing, Author? selected = null)
     {
         var form = new AddEntityWindow(selected == null ? "Add author" : "Edit author", selected == null ? Array.Empty<string>() : new[] { "Books" });
 
@@ -450,11 +584,7 @@ internal sealed class AddEntityWindow : Window
         });
     }
 
-    public static AddEntityWindow ForBook(
-    IReadOnlyList<Book> existing,
-    IReadOnlyList<Author> authors,
-    IReadOnlyList<Publisher> publishers,
-    Book? selected = null)
+    public static AddEntityWindow ForBook(IReadOnlyList<Book> existing, IReadOnlyList<Author> authors, IReadOnlyList<Publisher> publishers, Book? selected = null)
     {
         var form = new AddEntityWindow(
             selected == null ? "Add book" : "Edit book");
