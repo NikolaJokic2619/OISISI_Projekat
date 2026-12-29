@@ -261,6 +261,24 @@ namespace WpfClient
                         _visitorDao.Save();
                     };
 
+                    dialog.PurchaseBook = purchase =>
+                    {
+                        purchase.Visitor = visitor;
+                        purchase.VisitorId = visitor.Id;
+
+                        _shoppingDao.AddShoping(purchase);
+
+                        visitor.WishListBookIds.Remove(purchase.BookId);
+
+                        visitor.WishList.RemoveAll(b => b.Id == purchase.BookId);
+
+                        purchase.Book.WishlistedBy.RemoveAll(v => v.Id == visitor.Id);
+
+                        _visitorDao.Save();
+
+                        VisitorDataGrid.Items.Refresh();
+                    };
+
                     dialog.Owner = this;
                     if (dialog.ShowDialog() != true)
                         return;

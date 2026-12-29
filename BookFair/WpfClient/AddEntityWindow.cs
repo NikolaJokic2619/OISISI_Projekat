@@ -21,13 +21,11 @@ internal sealed class AddEntityWindow : Window
     private readonly List<Func<bool>> _rules = new();
     private readonly Dictionary<string, TabItem> _extraTabs = new();
     private static readonly string[] BirthDateFormats = { "d'.'M'.'yyyy", "d'.'M'.'yyyy'.'", "d'/'M'/'yyyy" };
-
     public object? Result { get; private set; }
-
     public IReadOnlyList<Book> AllBooks { get; set; } = Array.Empty<Book>();
-
     public Action? WishlistChanged { get; set; }
-
+    public Action<Shoping>? PurchaseBook { get; set; }
+    private Action? _refreshPurchased;
     public static AddEntityWindow ForPublisher(IReadOnlyList<Publisher> existing, IReadOnlyList<Author> authors, Publisher? selected = null)
     {
         var form = new AddEntityWindow(
@@ -301,6 +299,19 @@ internal sealed class AddEntityWindow : Window
         Grid.SetRow(statistics, 2);
         grid.Children.Add(statistics);
 
+        _refreshPurchased = () =>
+        {
+            purchasedGrid.ItemsSource = visitor.ListOfBoughtBooks;
+            purchasedGrid.Items.Refresh();
+
+            averageRating = visitor.ListOfBoughtBooks.Count == 0 ? 0 : visitor.ListOfBoughtBooks.Average(x => x.Rating);
+
+            totalSpent = visitor.ListOfBoughtBooks.Sum(x => x.Book.Price);
+
+            averageText.Text = $"Average rating: {averageRating:F2}";
+            totalText.Text = $"Total spent: {totalSpent:F2} RSD";
+        };
+
         cancelPurchaseButton.Click += (_, _) =>
         {
             if (purchasedGrid.SelectedItem is not Shoping selectedPurchase)
@@ -315,17 +326,8 @@ internal sealed class AddEntityWindow : Window
             cancelPurchase(selectedPurchase);
 
             purchasedGrid.SelectedItem = null;
-            purchasedGrid.Items.Refresh();
 
-            averageRating = visitor.ListOfBoughtBooks.Count == 0
-                ? 0
-                : visitor.ListOfBoughtBooks.Average(x => x.Rating);
-
-            totalSpent = visitor.ListOfBoughtBooks
-                .Sum(x => x.Book.Price);
-
-            averageText.Text = $"Average rating: {averageRating:F2}";
-            totalText.Text = $"Total spent: {totalSpent:F2} RSD";
+            _refreshPurchased?.Invoke();
 
             cancelPurchaseButton.IsEnabled = false;
         };
@@ -485,6 +487,43 @@ internal sealed class AddEntityWindow : Window
         dialog.Content = panel;
 
         return dialog.ShowDialog() == true;
+    }
+
+    private static AddEntityWindow ForPurchase(Book book)
+    {
+        var form = new AddEntityWindow("Purchase book");
+
+        var isbn = form.TextField("ISBN", book.Isbn);
+        isbn.IsReadOnly = true;
+
+        var title = form.TextField("Title", book.Title);
+        title.IsReadOnly = true;
+
+        var rating = form.IntegerField("Rating", 1, 5);
+
+        var purchaseDate = new DatePicker
+        {
+            SelectedDateFormat = DatePickerFormat.Short
+        };
+
+        form.AddField("Purchase date", purchaseDate);
+
+        form.Require(() => purchaseDate.SelectedDate.HasValue);
+
+        purchaseDate.SelectedDateChanged += (_, _) =>
+        {
+            form.RefreshValidation();
+        };
+
+        return form.Complete(() => new Shoping
+        {
+            Book = book,
+            BookId = book.Id,
+            Rating = int.Parse(rating.Text),
+            DateOfBuying = DateOnly.FromDateTime(
+                purchaseDate.SelectedDate!.Value),
+            Comment = ""
+        });
     }
 
     private Grid CreateWishlistTab(Visitor visitor)
@@ -648,6 +687,33 @@ internal sealed class AddEntityWindow : Window
             WishlistChanged?.Invoke();
 
             RefreshWishlist();
+
+            deleteButton.IsEnabled = false;
+            purchaseButton.IsEnabled = false;
+        };
+
+        purchaseButton.Click += (_, _) =>
+        {
+            if (wishlistGrid.SelectedValue is not Book selectedBook)
+                return;
+
+            if (PurchaseBook == null)
+                return;
+
+            var dialog = ForPurchase(selectedBook);
+
+            dialog.Owner = this;
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            if (dialog.Result is not Shoping purchase)
+                return;
+
+            PurchaseBook(purchase);
+
+            RefreshWishlist();
+            _refreshPurchased?.Invoke();
 
             deleteButton.IsEnabled = false;
             purchaseButton.IsEnabled = false;
