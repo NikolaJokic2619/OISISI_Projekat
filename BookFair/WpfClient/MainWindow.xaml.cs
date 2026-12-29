@@ -213,6 +213,25 @@ namespace WpfClient
             };
         }
 
+        private void CancelPurchase(Visitor visitor, Shoping purchase)
+        {
+            Book book = purchase.Book;
+
+            _shoppingDao.RemoveShoping(purchase.Id);
+
+            if (!visitor.WishListBookIds.Contains(book.Id))
+                visitor.WishListBookIds.Add(book.Id);
+
+            if (!visitor.WishList.Any(b => b.Id == book.Id))
+                visitor.WishList.Add(book);
+
+            if (!book.WishlistedBy.Any(v => v.Id == visitor.Id))
+                book.WishlistedBy.Add(visitor);
+
+            _visitorDao.Save();
+
+            VisitorDataGrid.Items.Refresh();
+        }
 
         private void Edit_Click(object sender, RoutedEventArgs e)
         {
@@ -233,8 +252,7 @@ namespace WpfClient
             switch (grid.SelectedItem)
             {
                 case Visitor visitor:
-                    var dialog = AddEntityWindow.ForVisitor(
-                        _visitorDao.GetAllVisitors(), visitor);
+                    var dialog = AddEntityWindow.ForVisitor(_visitorDao.GetAllVisitors(), visitor, purchase => CancelPurchase(visitor, purchase));
 
                     dialog.Owner = this;
                     if (dialog.ShowDialog() != true)

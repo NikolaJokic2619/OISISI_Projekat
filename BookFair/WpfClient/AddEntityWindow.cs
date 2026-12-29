@@ -19,7 +19,6 @@ internal sealed class AddEntityWindow : Window
     private readonly StackPanel _fields = new() { Margin = new Thickness(18, 12, 18, 12) };
     private readonly Button _confirm = new() { Content = "Confirm", IsDefault = true, MinWidth = 85, Margin = new Thickness(8, 0, 0, 0) };
     private readonly List<Func<bool>> _rules = new();
-
     private readonly Dictionary<string, TabItem> _extraTabs = new();
     private static readonly string[] BirthDateFormats = { "d'.'M'.'yyyy", "d'.'M'.'yyyy'.'", "d'/'M'/'yyyy" };
 
@@ -123,7 +122,65 @@ internal sealed class AddEntityWindow : Window
         Content = content;
     }
 
-    private Grid CreatePurchasedTab(Visitor visitor)
+    private bool ConfirmCancellation(Book book)
+    {
+        var dialog = new Window
+        {
+            Title = "Cancel purchase",
+            Owner = this,
+            Width = 350,
+            Height = 160,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false
+        };
+
+        var panel = new StackPanel
+        {
+            Margin = new Thickness(15)
+        };
+
+        var message = new TextBlock
+        {
+            Text = $"Are you sure you want to cancel the purchase of \"{book.Title}\"?",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 20)
+        };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+
+        var confirm = new Button
+        {
+            Content = "Confirm",
+            Width = 85,
+            Margin = new Thickness(0, 0, 10, 0)
+        };
+
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            Width = 85,
+            IsCancel = true
+        };
+
+        confirm.Click += (_, _) => dialog.DialogResult = true;
+
+        buttons.Children.Add(confirm);
+        buttons.Children.Add(cancel);
+
+        panel.Children.Add(message);
+        panel.Children.Add(buttons);
+
+        dialog.Content = panel;
+
+        return dialog.ShowDialog() == true;
+    }
+
+    private Grid CreatePurchasedTab(Visitor visitor, Action<Shoping>? cancelPurchase)
     {
         var grid = new Grid
         {
@@ -134,7 +191,6 @@ internal sealed class AddEntityWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Dugme za poništavanje kupovine
         var cancelPurchaseButton = new Button
         {
             Content = "Cancel purchase",
@@ -147,7 +203,6 @@ internal sealed class AddEntityWindow : Window
         Grid.SetRow(cancelPurchaseButton, 0);
         grid.Children.Add(cancelPurchaseButton);
 
-        // Tabela kupljenih knjiga
         var purchasedGrid = new DataGrid
         {
             AutoGenerateColumns = false,
@@ -158,6 +213,13 @@ internal sealed class AddEntityWindow : Window
             SelectionUnit = DataGridSelectionUnit.FullRow,
             ItemsSource = visitor.ListOfBoughtBooks,
             MaxHeight = 350
+        };
+
+        purchasedGrid.SelectionChanged += (_, _) =>
+        {
+            cancelPurchaseButton.IsEnabled =
+                cancelPurchase != null &&
+                purchasedGrid.SelectedItem is Shoping;
         };
 
         purchasedGrid.Columns.Add(new DataGridTextColumn
@@ -204,7 +266,7 @@ internal sealed class AddEntityWindow : Window
         Grid.SetRow(purchasedGrid, 1);
         grid.Children.Add(purchasedGrid);
 
-        // Statistika posetioca
+     
         var statistics = new StackPanel
         {
             HorizontalAlignment = HorizontalAlignment.Right,
@@ -235,19 +297,47 @@ internal sealed class AddEntityWindow : Window
         Grid.SetRow(statistics, 2);
         grid.Children.Add(statistics);
 
+        cancelPurchaseButton.Click += (_, _) =>
+        {
+            if (purchasedGrid.SelectedItem is not Shoping selectedPurchase)
+                return;
+
+            if (cancelPurchase == null)
+                return;
+
+            if (!ConfirmCancellation(selectedPurchase.Book))
+                return;
+
+            cancelPurchase(selectedPurchase);
+
+            purchasedGrid.SelectedItem = null;
+            purchasedGrid.Items.Refresh();
+
+            averageRating = visitor.ListOfBoughtBooks.Count == 0
+                ? 0
+                : visitor.ListOfBoughtBooks.Average(x => x.Rating);
+
+            totalSpent = visitor.ListOfBoughtBooks
+                .Sum(x => x.Book.Price);
+
+            averageText.Text = $"Average rating: {averageRating:F2}";
+            totalText.Text = $"Total spent: {totalSpent:F2} RSD";
+
+            cancelPurchaseButton.IsEnabled = false;
+        };
+
         return grid;
     }
     
 
-    public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing, Visitor? selected = null)
+    public static AddEntityWindow ForVisitor(IReadOnlyList<Visitor> existing, Visitor? selected = null, Action<Shoping>? cancelPurchase = null)
     {
         var form = new AddEntityWindow(selected == null ? "Add visitor" : "Edit visitor", selected == null ? Array.Empty<string>() : new[] { "Purchased", "Wishlist" });
 
         if (selected != null)
         {
             form.Width = 650;
-            form._extraTabs["Purchased"].Content =
-                form.CreatePurchasedTab(selected);
+            form._extraTabs["Purchased"].Content = form.CreatePurchasedTab(selected, cancelPurchase);
         }
 
         var card = form.TextField(
