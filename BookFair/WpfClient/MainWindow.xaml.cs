@@ -315,10 +315,20 @@ namespace WpfClient
                     _pagers[grid].Refresh(visitor);
                     break;
 
-                case Author author: 
-                    var authorDialog = AddEntityWindow.ForAuthor(_authorDao.GetAllAuthors(), author);
+                case Author author:
+                    var authorDialog = AddEntityWindow.ForAuthor(
+                        _authorDao.GetAllAuthors(), author);
+
+                    authorDialog.AllBooks = _bookDao.GetAllBooks();
+
+                    authorDialog.AddBookToAuthor =
+                        book => _bookDao.AddAuthorToBook(book.Id, author.Id);
+
+                    authorDialog.RemoveBookFromAuthor =
+                        book => _bookDao.RemoveAuthorFromBook(book.Id, author.Id);
 
                     authorDialog.Owner = this;
+
                     if (authorDialog.ShowDialog() != true)
                         return;
 

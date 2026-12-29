@@ -22,8 +22,15 @@ internal sealed class AddEntityWindow : Window
     private readonly Dictionary<string, TabItem> _extraTabs = new();
     private static readonly string[] BirthDateFormats = { "d'.'M'.'yyyy", "d'.'M'.'yyyy'.'", "d'/'M'/'yyyy" };
     public object? Result { get; private set; }
+
     public IReadOnlyList<Book> AllBooks { get; set; } = Array.Empty<Book>();
+
+    public Func<Book, bool>? AddBookToAuthor { get; set; }
+
+    public Func<Book, bool>? RemoveBookFromAuthor { get; set; }
+
     public Action? WishlistChanged { get; set; }
+
     public Action<Shoping>? PurchaseBook { get; set; }
     private Action? _refreshPurchased;
     public static AddEntityWindow ForPublisher(IReadOnlyList<Publisher> existing, IReadOnlyList<Author> authors, Publisher? selected = null)
@@ -339,11 +346,26 @@ internal sealed class AddEntityWindow : Window
 
     private Book? ShowAddWishlistDialog(Visitor visitor, IReadOnlyList<Book> books)
     {
-        var availableBooks = books.Where(book => !visitor.WishList.Any(b => b.Id == book.Id) && !visitor.ListOfBoughtBooks.Any(p => p.BookId == book.Id)).ToList();
+        var availableBooks = books
+            .Where(book =>
+                !visitor.WishList.Any(b => b.Id == book.Id) &&
+                !visitor.ListOfBoughtBooks.Any(p => p.BookId == book.Id))
+            .ToList();
 
+        return ShowBookPicker(availableBooks, "Add");
+    }
+
+    private Book? ShowBookPicker(
+        IReadOnlyList<Book> availableBooks,
+        string buttonText)
+    {
         if (availableBooks.Count == 0)
         {
-            MessageBox.Show(this, "There are no available books.", "Add book");
+            MessageBox.Show(
+                this,
+                "There are no available books.",
+                "Add book");
+
             return null;
         }
 
@@ -399,7 +421,7 @@ internal sealed class AddEntityWindow : Window
 
         var addButton = new Button
         {
-            Content = "Add",
+            Content = buttonText,
             MinWidth = 80,
             IsEnabled = false
         };
@@ -807,6 +829,186 @@ internal sealed class AddEntityWindow : Window
         });
     }
 
+    private DockPanel CreateAuthorBooksTab(Author author)
+    {
+        var panel = new DockPanel { Margin = new Thickness(10) };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+
+        var addButton = new Button
+        {
+            Content = "Add book",
+            MinWidth = 100
+        };
+
+        var removeButton = new Button
+        {
+            Content = "Remove book",
+            MinWidth = 100,
+            Margin = new Thickness(8, 0, 0, 0),
+            IsEnabled = false
+        };
+
+        buttons.Children.Add(addButton);
+        buttons.Children.Add(removeButton);
+
+        DockPanel.SetDock(buttons, Dock.Top);
+        panel.Children.Add(buttons);
+
+        var booksGrid = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            CanUserDeleteRows = false,
+            SelectionMode = DataGridSelectionMode.Single,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            MaxHeight = 350
+        };
+
+        void AddColumn(string header, string property, DataGridLength width)
+        {
+            booksGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = header,
+                Binding = new Binding(property),
+                Width = width
+            });
+        }
+
+        AddColumn(
+            "ISBN",
+            nameof(Book.Isbn),
+            DataGridLength.Auto);
+
+        AddColumn(
+            "Title",
+            nameof(Book.Title),
+            new DataGridLength(1, DataGridLengthUnitType.Star));
+
+        AddColumn(
+            "Publication year",
+            nameof(Book.PublicationYear),
+            DataGridLength.Auto);
+
+        AddColumn(
+            "Genre",
+            nameof(Book.Genre),
+            DataGridLength.Auto);
+
+        var pager = new GridPager(booksGrid, () => author.Books);
+
+        addButton.Click += (_, _) =>
+        {
+            var available = AllBooks
+                .Where(b => !b.AuthorID.Contains(author.Id))
+                .ToList();
+
+            var book = ShowBookPicker(available, "Confirm");
+
+            if (book == null)
+                return;
+
+            try
+            {
+                if (AddBookToAuthor?.Invoke(book) != true)
+                {
+                    MessageBox.Show(
+                        this,
+                        "Could not link this book.",
+                        "Add book");
+
+                    return;
+                }
+            }
+            catch (Exception ex) when (
+                ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(
+                    this,
+                    "Could not save the book.\n" + ex.Message,
+                    "Add book",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            pager.Refresh(book);
+        };
+
+        booksGrid.SelectionChanged += (_, _) =>
+        {
+            removeButton.IsEnabled = booksGrid.SelectedItem is Book;
+        };
+
+        removeButton.Click += (_, _) =>
+        {
+            if (booksGrid.SelectedItem is not Book book)
+                return;
+
+            string message =
+                $"Remove \"{book.Title}\" (ISBN {book.Isbn}) from " +
+                $"{author.Name} {author.Surname}'s list of books?";
+
+            if (book.AuthorID.All(id => id == author.Id))
+            {
+                message += "\n\nThis book will have no assigned authors.";
+            }
+
+            var result = MessageBox.Show(
+                this,
+                message,
+                "Remove book",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                if (RemoveBookFromAuthor?.Invoke(book) != true)
+                {
+                    MessageBox.Show(
+                        this,
+                        "Could not unlink this book.",
+                        "Remove book");
+
+                    return;
+                }
+            }
+            catch (Exception ex) when (
+                ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(
+                    this,
+                    "Could not save the change.\n" + ex.Message,
+                    "Remove book",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            booksGrid.SelectedItem = null;
+
+            pager.Refresh();
+        };
+
+        DockPanel.SetDock(pager.Controls, Dock.Bottom);
+        panel.Children.Add(pager.Controls);
+
+        panel.Children.Add(booksGrid);
+
+        return panel;
+    }
+
     public static AddEntityWindow ForAuthor(IReadOnlyList<Author> existing, Author? selected = null)
     {
         var form = new AddEntityWindow(selected == null ? "Add author" : "Edit author", selected == null ? Array.Empty<string>() : new[] { "Books" });
@@ -827,6 +1029,11 @@ internal sealed class AddEntityWindow : Window
 
         if (selected != null)
         {
+            form.Width = 650;
+
+            form._extraTabs["Books"].Content =
+                form.CreateAuthorBooksTab(selected);
+
             person.Name.Text = selected.Name;
             person.Surname.Text = selected.Surname;
             person.Birth.Text = selected.DateOfBirth.ToString("dd.MM.yyyy");

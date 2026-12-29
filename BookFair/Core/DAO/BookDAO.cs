@@ -82,6 +82,59 @@ namespace Core.DAO
             return book;
         }
 
+        public bool AddAuthorToBook(int bookId, int authorId)
+        {
+            var book = GetBookById(bookId);
+
+            if (book == null || _authorDao.GetAuthorById(authorId) == null ||
+                book.AuthorID.Contains(authorId))
+                return false;
+
+            book.AuthorID.Add(authorId);
+
+            try
+            {
+                _storage.Save(_books);
+            }
+            catch
+            {
+                book.AuthorID.Remove(authorId);
+                throw;
+            }
+
+            ConnectBooks();
+
+            return true;
+        }
+
+        public bool RemoveAuthorFromBook(int bookId, int authorId)
+        {
+            var book = GetBookById(bookId);
+
+            if (book == null || !book.AuthorID.Contains(authorId))
+                return false;
+
+            var previousIds = book.AuthorID;
+
+            book.AuthorID = previousIds
+                .Where(id => id != authorId)
+                .ToList();
+
+            try
+            {
+                _storage.Save(_books);
+            }
+            catch
+            {
+                book.AuthorID = previousIds;
+                throw;
+            }
+
+            ConnectBooks();
+
+            return true;
+        }
+
         public Book UpdateBook(Book book)
         {
             Book oldBook = GetBookById(book.Id);
