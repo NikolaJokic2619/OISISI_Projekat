@@ -33,6 +33,7 @@
             <RowDefinition Height ="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <Menu Grid.Row="0">
@@ -213,7 +214,7 @@
                         <DataGridTextColumn Header="Membership card" Binding="{Binding NumberOfMembershipCard}"/>
                         <DataGridTextColumn Header="First name" Binding="{Binding Name}"/>
                         <DataGridTextColumn Header="Last name" Binding="{Binding Surname}"/>
-                        <DataGridTextColumn Header="Address">
+                        <DataGridTextColumn Header="Address" CanUserSort="False">
                             <DataGridTextColumn.Binding>
                                 <MultiBinding StringFormat="{}{0} {1}, {2}, {3}" FallbackValue="—">
                                     <Binding Path="Address.Street"/>
@@ -223,6 +224,7 @@
                                 </MultiBinding>
                             </DataGridTextColumn.Binding>
                         </DataGridTextColumn>
+                        <DataGridTextColumn Header="Membership year" Binding="{Binding CurrentYearOfMembership}"/>
                         <DataGridTextColumn Header="Status" SortMemberPath="Status">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
@@ -239,6 +241,7 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
+                        <DataGridTextColumn Header="Average rating" Binding="{Binding AverageRating, StringFormat=F2}"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
@@ -270,7 +273,9 @@
             </TabItem>
         </TabControl>
 
-        <StatusBar Grid.Row="3">
+        <ContentControl x:Name="PagerHost" Grid.Row="3" HorizontalContentAlignment="Center"/>
+
+        <StatusBar Grid.Row="4">
             <StatusBar.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Grid>

@@ -213,7 +213,6 @@ internal sealed class AddEntityWindow : Window
             CanUserDeleteRows = false,
             SelectionMode = DataGridSelectionMode.Single,
             SelectionUnit = DataGridSelectionUnit.FullRow,
-            ItemsSource = visitor.ListOfBoughtBooks,
             MaxHeight = 350
         };
 
@@ -296,13 +295,16 @@ internal sealed class AddEntityWindow : Window
         statistics.Children.Add(averageText);
         statistics.Children.Add(totalText);
 
-        Grid.SetRow(statistics, 2);
+        var purchasedPager = new GridPager(purchasedGrid, () => visitor.ListOfBoughtBooks);
+        Grid.SetRow(purchasedPager.Controls, 2);
+        grid.Children.Add(purchasedPager.Controls);
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(statistics, 3);
         grid.Children.Add(statistics);
 
         _refreshPurchased = () =>
         {
-            purchasedGrid.ItemsSource = visitor.ListOfBoughtBooks;
-            purchasedGrid.Items.Refresh();
+            purchasedPager.Refresh();
 
             averageRating = visitor.ListOfBoughtBooks.Count == 0 ? 0 : visitor.ListOfBoughtBooks.Average(x => x.Rating);
 
@@ -631,11 +633,10 @@ internal sealed class AddEntityWindow : Window
             Width = DataGridLength.Auto
         });
 
-        void RefreshWishlist()
-        {
-            wishlistGrid.ItemsSource = visitor.WishList
+        var wishlistPager = new GridPager(wishlistGrid, () => visitor.WishList
                 .Select(book => new
                 {
+                    Id = book.Id,
                     Book = book,
                     Isbn = book.Isbn,
                     Title = book.Title,
@@ -644,10 +645,12 @@ internal sealed class AddEntityWindow : Window
                     Publisher = book.Publisher?.NameOfThePublisher ?? "",
                     Price = book.Price
                 })
-                .ToList();
-        }
+                .ToList());
 
-        grid.Loaded += (_, _) => RefreshWishlist();
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(wishlistPager.Controls, 2);
+        grid.Children.Add(wishlistPager.Controls);
+        grid.Loaded += (_, _) => wishlistPager.Refresh();
 
         addButton.Click += (_, _) =>
         {
@@ -667,7 +670,7 @@ internal sealed class AddEntityWindow : Window
 
             WishlistChanged?.Invoke();
 
-            RefreshWishlist();
+            wishlistPager.Refresh();
         };
 
         deleteButton.Click += (_, _) =>
@@ -686,7 +689,7 @@ internal sealed class AddEntityWindow : Window
 
             WishlistChanged?.Invoke();
 
-            RefreshWishlist();
+            wishlistPager.Refresh();
 
             deleteButton.IsEnabled = false;
             purchaseButton.IsEnabled = false;
@@ -712,7 +715,7 @@ internal sealed class AddEntityWindow : Window
 
             PurchaseBook(purchase);
 
-            RefreshWishlist();
+            wishlistPager.Refresh();
             _refreshPurchased?.Invoke();
 
             deleteButton.IsEnabled = false;
