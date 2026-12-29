@@ -254,6 +254,31 @@ namespace WpfClient
                 case Visitor visitor:
                     var dialog = AddEntityWindow.ForVisitor(_visitorDao.GetAllVisitors(), visitor, purchase => CancelPurchase(visitor, purchase));
 
+                    dialog.AllBooks = _bookDao.GetAllBooks();
+
+                    dialog.WishlistChanged = () =>
+                    {
+                        _visitorDao.Save();
+                    };
+
+                    dialog.PurchaseBook = purchase =>
+                    {
+                        purchase.Visitor = visitor;
+                        purchase.VisitorId = visitor.Id;
+
+                        _shoppingDao.AddShoping(purchase);
+
+                        visitor.WishListBookIds.Remove(purchase.BookId);
+
+                        visitor.WishList.RemoveAll(b => b.Id == purchase.BookId);
+
+                        purchase.Book.WishlistedBy.RemoveAll(v => v.Id == visitor.Id);
+
+                        _visitorDao.Save();
+
+                        VisitorDataGrid.Items.Refresh();
+                    };
+
                     dialog.Owner = this;
                     if (dialog.ShowDialog() != true)
                         return;
@@ -273,14 +298,11 @@ namespace WpfClient
 
                     if (_addressDao.GetAddressById(visitor.AddressId) != null)
                     {
-                        updatedVisitor.Address =
-                            _addressDao.UpdateAddress(updatedVisitor.Address);
+                        updatedVisitor.Address = _addressDao.UpdateAddress(updatedVisitor.Address);
                     }
                     else
                     {
-                        updatedVisitor.Address =
-                            _addressDao.AddAddress(updatedVisitor.Address);
-
+                        updatedVisitor.Address = _addressDao.AddAddress(updatedVisitor.Address);
                         updatedVisitor.AddressId = updatedVisitor.Address.Id;
                     }
 
@@ -289,7 +311,7 @@ namespace WpfClient
                     grid.Items.Refresh();
                     break;
 
-                case Author author:
+                case Author author: 
                     var authorDialog = AddEntityWindow.ForAuthor(_authorDao.GetAllAuthors(), author);
 
                     authorDialog.Owner = this;
