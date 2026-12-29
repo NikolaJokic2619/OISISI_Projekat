@@ -426,6 +426,67 @@ internal sealed class AddEntityWindow : Window
         return null;
     }
 
+    private bool ConfirmWishlistRemoval(Book book)
+    {
+        var dialog = new Window
+        {
+            Title = "Remove book",
+            Owner = this,
+            Width = 380,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false
+        };
+
+        var panel = new StackPanel
+        {
+            Margin = new Thickness(15)
+        };
+
+        var message = new TextBlock
+        {
+            Text = $"Are you sure you want to remove \"{book.Title}\" from the wishlist?",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 20)
+        };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+
+        var confirm = new Button
+        {
+            Content = "Confirm",
+            MinWidth = 85,
+            Margin = new Thickness(0, 0, 10, 0)
+        };
+
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            MinWidth = 85,
+            IsCancel = true
+        };
+
+        confirm.Click += (_, _) =>
+        {
+            dialog.DialogResult = true;
+        };
+
+        buttons.Children.Add(confirm);
+        buttons.Children.Add(cancel);
+
+        panel.Children.Add(message);
+        panel.Children.Add(buttons);
+
+        dialog.Content = panel;
+
+        return dialog.ShowDialog() == true;
+    }
+
     private Grid CreateWishlistTab(Visitor visitor)
     {
         var grid = new Grid
@@ -489,6 +550,7 @@ internal sealed class AddEntityWindow : Window
             CanUserDeleteRows = false,
             SelectionMode = DataGridSelectionMode.Single,
             SelectionUnit = DataGridSelectionUnit.FullRow,
+            SelectedValuePath = "Book",
             MaxHeight = 350
         };
 
@@ -567,6 +629,28 @@ internal sealed class AddEntityWindow : Window
             WishlistChanged?.Invoke();
 
             RefreshWishlist();
+        };
+
+        deleteButton.Click += (_, _) =>
+        {
+            if (wishlistGrid.SelectedValue is not Book selectedBook)
+                return;
+
+            if (!ConfirmWishlistRemoval(selectedBook))
+                return;
+
+            visitor.WishListBookIds.Remove(selectedBook.Id);
+
+            visitor.WishList.RemoveAll(b => b.Id == selectedBook.Id);
+
+            selectedBook.WishlistedBy.RemoveAll(v => v.Id == visitor.Id);
+
+            WishlistChanged?.Invoke();
+
+            RefreshWishlist();
+
+            deleteButton.IsEnabled = false;
+            purchaseButton.IsEnabled = false;
         };
 
         wishlistGrid.SelectionChanged += (_, _) =>
