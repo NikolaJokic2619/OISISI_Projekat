@@ -199,7 +199,7 @@ namespace WpfClient
                     break;
             }
 
-            grid.Items.Refresh();
+            CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
         }
 
         private void EditEntity_CanExecute(object sender, CanExecuteRoutedEventArgs e)
@@ -308,7 +308,7 @@ namespace WpfClient
 
                     _visitorDao.UpdateVisitor(updatedVisitor);
 
-                    grid.Items.Refresh();
+                    CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
                     break;
 
                 case Author author: 
@@ -346,7 +346,7 @@ namespace WpfClient
 
                     _authorDao.Save();
 
-                    grid.Items.Refresh();
+                    CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
                     break;
 
                 case Book book:
@@ -366,7 +366,7 @@ namespace WpfClient
 
                     _bookDao.UpdateBook(updatedBook);
 
-                    grid.Items.Refresh();
+                    CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
                     break;
 
                 default:
@@ -441,7 +441,8 @@ namespace WpfClient
                 return;
             }
 
-            grid.Items.Refresh();
+            CollectionViewSource.GetDefaultView(grid.ItemsSource).Refresh();
+
             if (!grid.Items.Contains(added))
             {
                 grid.Items.Filter = null;
