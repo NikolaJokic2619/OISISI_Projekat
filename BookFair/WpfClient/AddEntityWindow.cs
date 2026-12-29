@@ -22,8 +22,13 @@ internal sealed class AddEntityWindow : Window
     private readonly Dictionary<string, TabItem> _extraTabs = new();
     private static readonly string[] BirthDateFormats = { "d'.'M'.'yyyy", "d'.'M'.'yyyy'.'", "d'/'M'/'yyyy" };
     public object? Result { get; private set; }
+
     public IReadOnlyList<Book> AllBooks { get; set; } = Array.Empty<Book>();
+
+    public Func<Book, bool>? AddBookToAuthor { get; set; }
+
     public Action? WishlistChanged { get; set; }
+
     public Action<Shoping>? PurchaseBook { get; set; }
     private Action? _refreshPurchased;
     public static AddEntityWindow ForPublisher(IReadOnlyList<Publisher> existing, IReadOnlyList<Author> authors, Publisher? selected = null)
@@ -339,11 +344,26 @@ internal sealed class AddEntityWindow : Window
 
     private Book? ShowAddWishlistDialog(Visitor visitor, IReadOnlyList<Book> books)
     {
-        var availableBooks = books.Where(book => !visitor.WishList.Any(b => b.Id == book.Id) && !visitor.ListOfBoughtBooks.Any(p => p.BookId == book.Id)).ToList();
+        var availableBooks = books
+            .Where(book =>
+                !visitor.WishList.Any(b => b.Id == book.Id) &&
+                !visitor.ListOfBoughtBooks.Any(p => p.BookId == book.Id))
+            .ToList();
 
+        return ShowBookPicker(availableBooks, "Add");
+    }
+
+    private Book? ShowBookPicker(
+        IReadOnlyList<Book> availableBooks,
+        string buttonText)
+    {
         if (availableBooks.Count == 0)
         {
-            MessageBox.Show(this, "There are no available books.", "Add book");
+            MessageBox.Show(
+                this,
+                "There are no available books.",
+                "Add book");
+
             return null;
         }
 
@@ -399,7 +419,7 @@ internal sealed class AddEntityWindow : Window
 
         var addButton = new Button
         {
-            Content = "Add",
+            Content = buttonText,
             MinWidth = 80,
             IsEnabled = false
         };
@@ -820,8 +840,7 @@ internal sealed class AddEntityWindow : Window
         var addButton = new Button
         {
             Content = "Add book",
-            MinWidth = 100,
-            IsEnabled = false
+            MinWidth = 100
         };
 
         var removeButton = new Button
@@ -880,6 +899,45 @@ internal sealed class AddEntityWindow : Window
             DataGridLength.Auto);
 
         var pager = new GridPager(booksGrid, () => author.Books);
+
+        addButton.Click += (_, _) =>
+        {
+            var available = AllBooks
+                .Where(b => !b.AuthorID.Contains(author.Id))
+                .ToList();
+
+            var book = ShowBookPicker(available, "Confirm");
+
+            if (book == null)
+                return;
+
+            try
+            {
+                if (AddBookToAuthor?.Invoke(book) != true)
+                {
+                    MessageBox.Show(
+                        this,
+                        "Could not link this book.",
+                        "Add book");
+
+                    return;
+                }
+            }
+            catch (Exception ex) when (
+                ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(
+                    this,
+                    "Could not save the book.\n" + ex.Message,
+                    "Add book",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            pager.Refresh(book);
+        };
 
         DockPanel.SetDock(pager.Controls, Dock.Bottom);
         panel.Children.Add(pager.Controls);
