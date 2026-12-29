@@ -324,6 +324,9 @@ namespace WpfClient
                     authorDialog.AddBookToAuthor =
                         book => _bookDao.AddAuthorToBook(book.Id, author.Id);
 
+                    authorDialog.RemoveBookFromAuthor =
+                        book => _bookDao.RemoveAuthorFromBook(book.Id, author.Id);
+
                     authorDialog.Owner = this;
 
                     if (authorDialog.ShowDialog() != true)

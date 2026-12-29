@@ -107,6 +107,34 @@ namespace Core.DAO
             return true;
         }
 
+        public bool RemoveAuthorFromBook(int bookId, int authorId)
+        {
+            var book = GetBookById(bookId);
+
+            if (book == null || !book.AuthorID.Contains(authorId))
+                return false;
+
+            var previousIds = book.AuthorID;
+
+            book.AuthorID = previousIds
+                .Where(id => id != authorId)
+                .ToList();
+
+            try
+            {
+                _storage.Save(_books);
+            }
+            catch
+            {
+                book.AuthorID = previousIds;
+                throw;
+            }
+
+            ConnectBooks();
+
+            return true;
+        }
+
         public Book UpdateBook(Book book)
         {
             Book oldBook = GetBookById(book.Id);

@@ -27,6 +27,8 @@ internal sealed class AddEntityWindow : Window
 
     public Func<Book, bool>? AddBookToAuthor { get; set; }
 
+    public Func<Book, bool>? RemoveBookFromAuthor { get; set; }
+
     public Action? WishlistChanged { get; set; }
 
     public Action<Shoping>? PurchaseBook { get; set; }
@@ -937,6 +939,66 @@ internal sealed class AddEntityWindow : Window
             }
 
             pager.Refresh(book);
+        };
+
+        booksGrid.SelectionChanged += (_, _) =>
+        {
+            removeButton.IsEnabled = booksGrid.SelectedItem is Book;
+        };
+
+        removeButton.Click += (_, _) =>
+        {
+            if (booksGrid.SelectedItem is not Book book)
+                return;
+
+            string message =
+                $"Remove \"{book.Title}\" (ISBN {book.Isbn}) from " +
+                $"{author.Name} {author.Surname}'s list of books?";
+
+            if (book.AuthorID.All(id => id == author.Id))
+            {
+                message += "\n\nThis book will have no assigned authors.";
+            }
+
+            var result = MessageBox.Show(
+                this,
+                message,
+                "Remove book",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                if (RemoveBookFromAuthor?.Invoke(book) != true)
+                {
+                    MessageBox.Show(
+                        this,
+                        "Could not unlink this book.",
+                        "Remove book");
+
+                    return;
+                }
+            }
+            catch (Exception ex) when (
+                ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(
+                    this,
+                    "Could not save the change.\n" + ex.Message,
+                    "Remove book",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            booksGrid.SelectedItem = null;
+
+            pager.Refresh();
         };
 
         DockPanel.SetDock(pager.Controls, Dock.Bottom);
