@@ -807,6 +807,88 @@ internal sealed class AddEntityWindow : Window
         });
     }
 
+    private DockPanel CreateAuthorBooksTab(Author author)
+    {
+        var panel = new DockPanel { Margin = new Thickness(10) };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+
+        var addButton = new Button
+        {
+            Content = "Add book",
+            MinWidth = 100,
+            IsEnabled = false
+        };
+
+        var removeButton = new Button
+        {
+            Content = "Remove book",
+            MinWidth = 100,
+            Margin = new Thickness(8, 0, 0, 0),
+            IsEnabled = false
+        };
+
+        buttons.Children.Add(addButton);
+        buttons.Children.Add(removeButton);
+
+        DockPanel.SetDock(buttons, Dock.Top);
+        panel.Children.Add(buttons);
+
+        var booksGrid = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            CanUserDeleteRows = false,
+            SelectionMode = DataGridSelectionMode.Single,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            MaxHeight = 350
+        };
+
+        void AddColumn(string header, string property, DataGridLength width)
+        {
+            booksGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = header,
+                Binding = new Binding(property),
+                Width = width
+            });
+        }
+
+        AddColumn(
+            "ISBN",
+            nameof(Book.Isbn),
+            DataGridLength.Auto);
+
+        AddColumn(
+            "Title",
+            nameof(Book.Title),
+            new DataGridLength(1, DataGridLengthUnitType.Star));
+
+        AddColumn(
+            "Publication year",
+            nameof(Book.PublicationYear),
+            DataGridLength.Auto);
+
+        AddColumn(
+            "Genre",
+            nameof(Book.Genre),
+            DataGridLength.Auto);
+
+        var pager = new GridPager(booksGrid, () => author.Books);
+
+        DockPanel.SetDock(pager.Controls, Dock.Bottom);
+        panel.Children.Add(pager.Controls);
+
+        panel.Children.Add(booksGrid);
+
+        return panel;
+    }
+
     public static AddEntityWindow ForAuthor(IReadOnlyList<Author> existing, Author? selected = null)
     {
         var form = new AddEntityWindow(selected == null ? "Add author" : "Edit author", selected == null ? Array.Empty<string>() : new[] { "Books" });
@@ -827,6 +909,11 @@ internal sealed class AddEntityWindow : Window
 
         if (selected != null)
         {
+            form.Width = 650;
+
+            form._extraTabs["Books"].Content =
+                form.CreateAuthorBooksTab(selected);
+
             person.Name.Text = selected.Name;
             person.Surname.Text = selected.Surname;
             person.Birth.Text = selected.DateOfBirth.ToString("dd.MM.yyyy");
